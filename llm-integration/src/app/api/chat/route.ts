@@ -19,7 +19,7 @@ export async function POST(request: Request) {
     //extracts the prev messages that have the same conversationId and the current
     const prevMessages = await db.orm.public.Message
         .where({ conversationId: body.conversationId })
-        .all()
+        .all()   
 
     console.log("4. previous messages getched", prevMessages.length)
 
