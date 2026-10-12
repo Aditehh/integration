@@ -8,22 +8,44 @@ const openai = new OpenAI({ //creating instance of the openai class
 
 export async function POST(request: Request) {
 
+    console.log("1. chat endpoint started ")
     const body = await request.json();
+
+    console.log("2. request body parsed")
+
+    console.log("3. fetching previous messages")
+
 
     //extracts the prev messages that have the same conversationId and the current
     const prevMessages = await db.orm.public.Message
         .where({ conversationId: body.conversationId })
         .all()
 
+    console.log("4. previous messages getched", prevMessages.length)
+
+    console.log("5. fetching conversation")
 
     const conversation = await db.orm.public.Conversation
         .where({ id: body.conversationId })
         .first();
+        if(!conversation) {
+            return Response.json(
+                {error: "Conversation not found"},
+                {status: 404}
+            )
+        }
 
+    console.log("6. conversation fetched", !!conversation);
 
     const document = await db.orm.public.Document
         .where({ id: conversation?.documentId })
         .first();
+        if(!document) {
+            return Response.json(
+                {error: "document not foundmf"},
+                {status: 404}
+            )
+        }
 
 
     //1. save the user's message
