@@ -13,7 +13,7 @@ export async function POST(request: Request) {
 
     if (body.conversationId <= 0) {
         return Response.json(
-            { "error": "invalid id" },
+            { "error": "invalid negative shit id" },
             { "status": 400 }
         )
     }
