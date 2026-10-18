@@ -11,6 +11,20 @@ export async function POST(request: Request) {
     console.log("1. chat endpoint started ")
     const body = await request.json();
 
+    if (body.conversationId <= 0) {
+        return Response.json(
+            { "error": "invalid id" },
+            { "status": 400 }
+        )
+    }
+    if (typeof body.conversationId !== "number") {
+        return Response.json(
+            { "error": "invalid id string its" },
+            { "status": 400 }
+        )
+    }
+   
+
     console.log("2. request body parsed")
 
     console.log("3. fetching previous messages")
@@ -19,7 +33,7 @@ export async function POST(request: Request) {
     //extracts the prev messages that have the same conversationId and the current
     const prevMessages = await db.orm.public.Message
         .where({ conversationId: body.conversationId })
-        .all()   
+        .all()
 
     console.log("4. previous messages getched", prevMessages.length)
 
@@ -28,24 +42,25 @@ export async function POST(request: Request) {
     const conversation = await db.orm.public.Conversation
         .where({ id: body.conversationId })
         .first();
-        if(!conversation) {
-            return Response.json(
-                {error: "Conversation not found"},
-                {status: 404}
-            )
-        }
+         if (!conversation) {
+        return Response.json(
+            { error: "Conversation not found" },
+            { status: 404 }
+        )
+    }
+    
 
     console.log("6. conversation fetched", !!conversation);
 
     const document = await db.orm.public.Document
         .where({ id: conversation?.documentId })
         .first();
-        if(!document) {
-            return Response.json(
-                {error: "document not foundmf"},
-                {status: 404}
-            )
-        }
+    if (!document) {
+        return Response.json(
+            { error: "document not foundmf" },
+            { status: 404 }
+        )
+    }
 
 
     //1. save the user's message
@@ -54,6 +69,7 @@ export async function POST(request: Request) {
         content: body.message,
         role: "user",
     })
+
 
 
     //2. send the user's message to the LLM

@@ -7,5 +7,7 @@ export async function POST(request: Request) {
         documentId: body.documentId,
         userId: body.userId
     });
+
+    
     return Response.json(conversation);
 }
