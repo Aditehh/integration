@@ -13,7 +13,8 @@ export async function POST(request: Request) {
 
     if (body.conversationId <= 0) {
         return Response.json(
-            { "error": "invalid negative shit id" },
+            { "error": "invalid negative shit id" },  
+
             { "status": 400 }
         )
     }
@@ -87,7 +88,7 @@ export async function POST(request: Request) {
                 role: message.role as "user" | "assistant",
                 content: message.content
             })),
-
+     
             {
                 role: "user",
                 content: body.message,
