@@ -10,7 +10,18 @@ export async function POST(request: Request) {
 
     console.log("1. chat endpoint started ")
     const body = await request.json();
-
+    if (!body.conversationId) {
+        return Response.json(
+            { "error": "No conversationId" },
+            { "status": 400 }
+        )
+    }
+    if (typeof body.conversationId !== "number") {
+        return Response.json(
+            { "error": "invalid id string its" },
+            { "status": 400 }
+        )
+    }
     if (body.conversationId <= 0) {
         return Response.json(
             { "error": "invalid negative shit id" },
@@ -18,7 +29,7 @@ export async function POST(request: Request) {
             { "status": 400 }
         )
     }
-    if (body.message == "" || body.message == " ") {
+    if (body.message.length === 0 ) {
         return Response.json(
             { "error": "empty message field" },
 
@@ -33,12 +44,7 @@ export async function POST(request: Request) {
         )
     }
 
-    if (typeof body.conversationId !== "number") {
-        return Response.json(
-            { "error": "invalid id string its" },
-            { "status": 400 }
-        )
-    }
+
 
 
     console.log("2. request body parsed")
