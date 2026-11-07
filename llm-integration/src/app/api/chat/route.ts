@@ -13,18 +13,33 @@ export async function POST(request: Request) {
 
     if (body.conversationId <= 0) {
         return Response.json(
-            { "error": "invalid negative shit id" },  
+            { "error": "invalid negative shit id" },
 
             { "status": 400 }
         )
     }
+    if (body.message == "" || body.message == " ") {
+        return Response.json(
+            { "error": "empty message field" },
+
+            { "status": 400 }
+        )
+    }
+    if (!body.message) {
+        return Response.json(
+            { "error": "no message field" },
+
+            { "status": 400 }
+        )
+    }
+
     if (typeof body.conversationId !== "number") {
         return Response.json(
             { "error": "invalid id string its" },
             { "status": 400 }
         )
     }
-   
+
 
     console.log("2. request body parsed")
 
@@ -43,13 +58,13 @@ export async function POST(request: Request) {
     const conversation = await db.orm.public.Conversation
         .where({ id: body.conversationId })
         .first();
-         if (!conversation) {
+    if (!conversation) {
         return Response.json(
             { error: "Conversation not found" },
             { status: 404 }
         )
     }
-    
+
 
     console.log("6. conversation fetched", !!conversation);
 
@@ -88,10 +103,10 @@ export async function POST(request: Request) {
                 role: message.role as "user" | "assistant",
                 content: message.content
             })),
-     
+
             {
-                role: "user",      
-                
+                role: "user",
+
                 content: body.message,
             },
 
