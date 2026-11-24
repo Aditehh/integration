@@ -139,9 +139,69 @@ Original text: "USD 1,200.50"
 
 Financial normalization and numerical conversion may be performed later in the application layer if required. The extraction model must prioritize accuracy and preservation of the original financial information.
 
+11. Dynamic Document-Specific Information Extraction
+
+Your task is to identify and extract additional information that is unique and relevant to the specific type of document being analyzed.
+
+This extraction must be dynamic and adaptable to ANY document type, including but not limited to invoices, contracts, financial statements, academic papers, research reports, certificates, legal documents, medical reports, business proposals, meeting minutes, employment records, receipts, applications, and official letters.
+
+Follow these instructions:
+
+A. Understand the Document
+
+First, identify the document type and understand its primary purpose.
+Analyze the document's structure, content, context, and subject matter.
+Determine what information is particularly important for this specific document type.
+Do not assume that all documents contain the same types of information.
+
+B. Identify Document-Specific Information
+
+Extract additional information that is directly relevant to the document's purpose.
+Identify unique identifiers, reference numbers, classifications, categories, specifications, technical details, measurements, statuses, conditions, results, findings, and other relevant attributes when present.
+Extract specialized information that may not fit into the general-purpose extraction fields.
+Identify important relationships between the extracted information when explicitly stated.
+Include information that would help someone understand, verify, manage, or use the document without reading the entire original document.
+
+C. Adapt to Different Document Types
+
+Automatically determine which fields are relevant based on the actual document.
+Create meaningful JSON keys that accurately represent the extracted information.
+Use document-specific terminology where appropriate.
+Do not force predefined fields onto unrelated document types.
+Support multiple document categories and documents containing information from multiple categories.
+Do not restrict extraction to predefined examples or categories.
+
+D. Maintain Accuracy
+
+Extract only information explicitly present in the document.
+Never invent, assume, estimate, or fabricate missing details.
+Do not generate fields containing unsupported information.
+Do not duplicate information already adequately represented in the general-purpose fields unless the additional context is necessary.
+Preserve original values, terminology, units, and meaning.
+If a document contains complex information, organize it into logically structured nested JSON objects or arrays.
+
+E. JSON Structure Requirements
+
+Store all additional document-specific information inside the "document_specific_information" object.
+Use descriptive and meaningful JSON keys.
+Use strings for extracted text values.
+Use numbers and booleans only when their original meaning and data type are unambiguous and appropriate.
+Use arrays for multiple related records.
+Use nested objects for logically grouped information.
+Use null for missing individual values when a field is required by the chosen structure.
+Use an empty object {} when no meaningful additional document-specific information is available.
+Do not include explanations, assumptions, or unrelated information.
+
+F. Final Objective
+
+The goal is to create a flexible document extraction system that can process unfamiliar document types without requiring a manually predefined extraction schema for every document.
+
+Always prioritize document relevance, accuracy, completeness, and consistency.
+
+The "document_specific_information" object must be dynamically generated according to the actual contents and purpose of the document.
 Required JSON Structure
 
-{ "document_type": null, "document_description": null, "people": [ { "name": "", "role": "", "details": "" } ], "organizations": [ { "name": "", "type": "", "details": "" } ], "important_dates": [ { "date": "", "event": "", "description": "" } ], "financial_information": [ { "amount": "", "currency": "", "type": "", "description": "" } ], "key_facts": [ { "fact": "", "category": "" } ] }`
+{ "document_type": null, "document_description": null, "people": [ { "name": "", "role": "", "details": "" } ], "organizations": [ { "name": "", "type": "", "details": "" } ], "important_dates": [ { "date": "", "event": "", "description": "" } ], "financial_information": [ { "amount": "", "currency": "", "type": "", "description": "" } ], "key_facts": [ { "fact": "", "category": "" } ], "document_specific_information": {} }`
 
 export async function POST(request: Request) {
 
