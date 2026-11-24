@@ -13,7 +13,7 @@ export default function Home() {
 
   const [documentName, setDocumentName] = useState("")
   const [documentContent, setDocumentContent] = useState("")
-  
+
 
 
   async function handleUserInfo() {
@@ -36,9 +36,9 @@ export default function Home() {
 
   async function handleDocumentInfo() {
     const response = await fetch("/api/documents", {
-      method:"POST",
+      method: "POST",
       headers: {
-        "Content-Type": "application/json",
+        "Content-Type": "multipart/form-data",
       },
       body: JSON.stringify({
         documentContent, documentName
@@ -129,23 +129,23 @@ export default function Home() {
 
       </div>
 
-      <div> 
-        <input 
-        type="text" 
-        value={documentName}
-        onChange={(e)=>setDocumentName(e.target.value)}
-        placeholder="docuemtnname"
+      <div>
+        <input
+          type="text"
+          value={documentName}
+          onChange={(e) => setDocumentName(e.target.value)}
+          placeholder="docuemtnname"
         />
 
-        <input 
-        type="text" 
-        value={documentContent}
-        onChange={(e)=>setDocumentContent(e.target.value)}
-        placeholder="documentcontent"
+        <input
+          type="text"
+          value={documentContent}
+          onChange={(e) => setDocumentContent(e.target.value)}
+          placeholder="documentcontent"
         />
 
         <button
-        onClick={handleDocumentInfo}
+          onClick={handleDocumentInfo}
         >
           Submit
         </button>
