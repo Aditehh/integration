@@ -17,7 +17,7 @@ export async function POST(request: Request) {
         )
     }
     if (typeof body.conversationId !== "number") {
-        return Response.json(
+        return Response.json(   
             { "error": "invalid id string its" },
             { "status": 400 }
         )
