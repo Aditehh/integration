@@ -425,7 +425,7 @@ export async function POST(request: Request) {
                     content: `${SYSTEM_PROMPT}
 
                     SUMMARY LENGTH INSTRUCTIONS:
-                    ${summaryInstructions[summaryLength as keyof typeof summaryInstructions]}`,
+                    ${summaryInstructions[summaryLength as keyof typeof summaryInstructions]}`,// it tells the llm how long does the summary needs to be 
                 },
                 {
                     role: "user",
