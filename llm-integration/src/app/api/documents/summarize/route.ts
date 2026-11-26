@@ -335,7 +335,23 @@ Do not generate placeholder information.
 
 Do not create empty records inside arrays.
 
+DATE ACCURACY:
+- Preserve dates explicitly stated in the source document.
+- Do not replace an explicitly stated date with a calculated date.
+- If a date is calculated from another date or duration, identify it
+  as a calculated date rather than presenting it as explicitly stated.
+
+
+  DECISIONS AND RECOMMENDATIONS:
+- Include only actual decisions, recommendations, or resolutions
+  explicitly stated in the document.
+- Do not move general contractual obligations, requirements,
+  or action items into this section.
+- If no relevant decisions or recommendations exist, return an empty array.
+
+
 Final Objective
+
 
 Your primary objective is to transform complex documents into accurate, meaningful, and easy-to-understand summaries.
 
@@ -345,29 +361,102 @@ Always prioritize accuracy, completeness, clarity, relevance, and faithful repre
 
 The summarization process must remain flexible enough to handle unfamiliar document types while maintaining the same consistent JSON output structure.`;
 
+
+
+
+
+
 const summaryInstructions = {
     short: `
-        Generate a brief summary.
-        Focus only on the document's purpose and most important information.
-        Use concise bullet points.
-        Avoid unnecessary details.
+        Generate a concise summary that communicates the document's purpose
+        and most essential information.
+
+        LENGTH AND DETAIL:
+        - Keep the executive_summary to approximately 2–4 sentences.
+        - Include only 2–3 of the most important main_topics, where applicable.
+        - Keep descriptions and explanations brief.
+        - Include only the most important key_entities.
+        - Prioritize critical dates, financial figures, obligations, deadlines,
+          decisions, and findings.
+        - Keep action_items limited to the most important actions.
+        - Keep document_specific_summary concise.
+
+        CONTENT GUIDELINES:
+        - Remove minor details, background information, and unnecessary repetition.
+        - Combine closely related information where appropriate.
+        - Preserve important conditions, qualifications, and exceptions.
+        - Never omit information that could materially change the meaning
+          of the document.
+        - Do not invent or infer information that is not explicitly supported
+          by the document.
+
+        The result should allow someone to understand the document's essential
+        purpose and implications without reading the entire document.
     `,
 
     medium: `
-        Generate a balanced and informative summary.
-        Cover the document's main topics, important details,
-        significant dates, figures, and relevant requirements.
-        Explain the important information clearly without excessive detail.
+        Generate a balanced and informative summary that covers the document's
+        important information without reproducing every detail.
+
+        LENGTH AND DETAIL:
+        - Write an executive_summary of approximately one well-developed paragraph.
+        - Include the major main_topics and briefly explain each.
+        - Include relevant key_entities and their roles.
+        - Cover significant dates, financial figures, requirements,
+          obligations, and findings.
+        - Include relevant decisions, recommendations, and action_items.
+        - Provide a meaningful document_specific_summary.
+        - Include enough context for the information to be understood
+          independently.
+
+        CONTENT GUIDELINES:
+        - Distinguish important information from supporting details.
+        - Preserve relationships between people, organizations, events,
+          amounts, and obligations.
+        - Avoid repeating the same information unnecessarily across sections.
+        - Preserve important conditions, qualifications, and exceptions.
+        - Do not invent or infer information that is not explicitly supported
+          by the document.
+
+        The result should provide a clear understanding of the document's
+        major contents without becoming unnecessarily lengthy.
     `,
 
     detailed: `
-        Generate a comprehensive summary.
-        Cover all significant sections, findings, dates, figures,
-        requirements, obligations, and document-specific information.
-        Preserve important context and relationships.
-        Do not omit significant information merely to keep the summary short.
+        Generate a comprehensive and informative summary that captures
+        all significant information contained in the document.
+
+        LENGTH AND DETAIL:
+        - Provide a thorough executive_summary covering the document's
+          purpose, context, and major conclusions.
+        - Include all significant main_topics and explain them with sufficient
+          context.
+        - Include all relevant key_entities, their roles, and relationships.
+        - Preserve important dates, timelines, financial figures,
+          calculations explicitly stated in the document, and their context.
+        - Include significant findings, decisions, recommendations,
+          requirements, obligations, and action_items.
+        - Provide a comprehensive document_specific_summary appropriate
+          to the document type.
+        - Explain important relationships between different sections
+          of the document.
+
+        CONTENT GUIDELINES:
+        - Do not omit significant information merely to reduce the summary length.
+        - Preserve important conditions, qualifications, exceptions,
+          limitations, and dependencies.
+        - Retain relevant supporting details when they help explain
+          the document's meaning.
+        - Avoid unnecessary repetition while maintaining sufficient context.
+        - Clearly distinguish explicitly stated information from estimates
+          or calculations identified as such in the source.
+        - Do not invent or infer information that is not explicitly supported
+          by the document.
+
+        The result should provide a thorough understanding of the document
+        without requiring the reader to repeatedly refer to the original.
     `
-};
+} as const;
 
 
 const openai = new OpenAI({ //creating instance of the openai class 
