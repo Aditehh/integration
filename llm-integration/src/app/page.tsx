@@ -1,3 +1,5 @@
+"use client"
+import { useEffect, useState, useRef } from "react";
 import {
   FileText,
   LayoutDashboard,
@@ -15,6 +17,7 @@ import {
   ArrowUpRight,
   FileSearch,
   PanelLeftClose,
+  Ghost,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -27,36 +30,44 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 
-const documents = [
-  {
-    name: "Financial Agreement.pdf",
-    type: "Financial",
-    date: "Nov 25, 2026",
-    size: "2.4 MB",
-    color: "bg-blue-100 text-blue-700",
-  },
-  {
-    name: "Academic Transcript.pdf",
-    type: "Academic",
-    date: "Nov 24, 2026",
-    size: "1.8 MB",
-    color: "bg-purple-100 text-purple-700",
-  },
-  {
-    name: "Research Paper.pdf",
-    type: "Research",
-    date: "Nov 22, 2026",
-    size: "3.2 MB",
-    color: "bg-emerald-100 text-emerald-700",
-  },
-  {
-    name: "Business Proposal.pdf",
-    type: "Business",
-    date: "Nov 20, 2026",
-    size: "1.2 MB",
-    color: "bg-orange-100 text-orange-700",
-  },
-];
+// const documents = [
+//   {
+//     name: "Financial Agreement.pdf",
+//     type: "Financial",
+//     date: "Nov 25, 2026",
+//     size: "2.4 MB",
+//     color: "bg-blue-100 text-blue-700",
+//   },
+//   {
+//     name: "Academic Transcript.pdf",
+//     type: "Academic",
+//     date: "Nov 24, 2026",
+//     size: "1.8 MB",
+//     color: "bg-purple-100 text-purple-700",
+//   },
+//   {
+//     name: "Research Paper.pdf",
+//     type: "Research",
+//     date: "Nov 22, 2026",
+//     size: "3.2 MB",
+//     color: "bg-emerald-100 text-emerald-700",
+//   },
+//   {
+//     name: "Business Proposal.pdf",
+//     type: "Business",
+//     date: "Nov 20, 2026",
+//     size: "1.2 MB",
+//     color: "bg-orange-100 text-orange-700",
+//   },
+// ];
+
+
+type Document = {
+  id: number;
+  name: string;
+  createdAt: string;
+  userId: number
+}
 
 const stats = [
   {
@@ -83,6 +94,97 @@ const stats = [
 ];
 
 export default function DashboardPage() {
+
+  const [documents, setDocuments] = useState<Document[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [uploading, setUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState("");
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const TEST_USER_ID = 9;
+
+  useEffect(() => {
+    fetchDocuments();
+  }, [])
+
+  async function fetchDocuments() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch(
+        `api/documents?userId=${TEST_USER_ID}`
+      )
+      if (!response.ok) {
+        throw new Error("Failed to fetch documents")
+      }
+
+      const data = await response.json();
+      setDocuments(data);
+    }
+    catch (error) {
+      console.error(error);
+      setError("Unable to load documents.")
+    } finally {
+      setLoading(false);
+    }
+  }
+
+
+  async function handleUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+
+    if (!file) return;
+
+    if (file.type !== "application/pdf") {
+      setUploadMessage("Please select a PDF file")
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      setUploading(true);
+      setUploadMessage("");
+
+      const formdata = new FormData();
+
+      formdata.append("file", file);
+      formdata.append("userId", String(TEST_USER_ID));
+
+      const response = await fetch("api/documents", {
+        method: "POST",
+        body: formdata
+      });
+
+      const data = await response.json();
+
+      console.log("fetched documents ", data);
+
+      if (!response.ok) {
+        throw new Error(data.error || "Upload failed");
+      }
+      setUploadMessage("File uploaded successfully");
+
+      await fetchDocuments();
+    }
+    catch (error) {
+      console.error(error);
+
+      setUploadMessage(
+        error instanceof Error ? error.message : "something went wrong"
+      )
+    } finally {
+      setUploading(false);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
 
@@ -275,9 +377,12 @@ export default function DashboardPage() {
               </p>
             </div>
 
-            <Button className="gap-2 bg-indigo-600 hover:bg-indigo-700">
+            <Button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="gap-2 bg-indigo-600 hover:bg-indigo-700">
               <Plus size={18} />
-              Upload Document
+              {uploading ? "Uploading" : "Upload Document"}
             </Button>
 
           </section>
@@ -304,9 +409,12 @@ export default function DashboardPage() {
                   extract information, and answer your questions.
                 </p>
 
-                <Button className="mt-5 gap-2 bg-indigo-600 hover:bg-indigo-700">
+                <Button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="mt-5 gap-2 bg-indigo-600 hover:bg-indigo-700">
                   <Plus size={17} />
-                  Choose Files
+                  {uploading ? "Uploading..." : "Choose Files"}
                 </Button>
 
                 <p className="mt-3 text-xs text-slate-400">
@@ -316,6 +424,20 @@ export default function DashboardPage() {
               </CardContent>
 
             </Card>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              onChange={handleUpload}
+            />
+
+            {uploadMessage && (
+              <p className="mt-3 text-center text-sm text-slate-600">
+                {uploadMessage}
+              </p>
+            )}
 
           </section>
 
@@ -390,69 +512,84 @@ export default function DashboardPage() {
 
             <Card className="overflow-hidden border-slate-200 shadow-sm">
 
+
               <div className="divide-y divide-slate-100">
 
-                {documents.map((document) => (
 
-                  <div
-                    key={document.name}
-                    className="flex flex-col gap-4 p-4 transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between md:px-6"
-                  >
 
-                    <div className="flex min-w-0 items-center gap-4">
+                {loading ? (
+                  <p className="p-8 text-center text-sm text-slate-500">
+                    Loading documents...
+                  </p>
+                ) : error ? (
+                  <p className="p-8 text-center text-sm text-red-500">
+                    {error}
+                  </p>
+                ) : documents.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <FileText className="mx-auto mb-3 text-slate-500" size={32}>
+                      <h3 className="font-semibold text-slate-700">
+                        No documents yet
+                      </h3>
+                      <p className="mt-1 text-sm text-slate-500">
+                        Upload your first PDF to get started
+                      </p>
+                    </FileText>
+                  </div>
+                ) : (
+                  documents.map((document) => (
 
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
-                        <File size={22} />
-                      </div>
+                    <div
+                      key={document.id}
+                      className="flex flex-col gap-4 p-4 transition-colors hover:bg-slate-50 sm:flex-row sm:justify-between md:px-6"
+                    >
 
-                      <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-4">
 
-                        <p className="truncate text-sm font-semibold text-slate-800">
-                          {document.name}
-                        </p>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-
-                          <span className="flex items-center gap-1">
-                            <Clock3 size={12} />
-                            {document.date}
-                          </span>
-
-                          <span>•</span>
-
-                          <span>{document.size}</span>
-
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+                          <File size={22} />
                         </div>
 
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-slate-800">
+                            {document.name}
+                          </p>
+
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                            <span className="flex items-center gap-1">
+                              <Clock3 size={12} />
+                              {new Date(document.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-4 sm:justify-end">
+
+                        <Badge
+                          variant={"secondary"}
+                          className="bg-blue-100 text-blue-700"
+                        >
+                          PDF
+                        </Badge>
+
+                        <Button
+                          variant={"ghost"}
+                          size={"icon"}
+                          className={"text-slate-400"}
+                        >
+                          <MoreHorizontal size={19} />
+                        </Button>
                       </div>
 
                     </div>
-
-
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
-
-                      <Badge
-                        variant="secondary"
-                        className={document.color}
-                      >
-                        {document.type}
-                      </Badge>
-
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-slate-400"
-                      >
-                        <MoreHorizontal size={19} />
-                      </Button>
-
-                    </div>
-
-                  </div>
-
-                ))}
-
+                  ))
+                )
+                }
               </div>
+
+
+
 
             </Card>
 

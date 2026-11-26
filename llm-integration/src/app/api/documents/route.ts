@@ -2,6 +2,36 @@ import { db } from "@/prisma/db";
 import "pdf-parse/worker";
 import { PDFParse } from "pdf-parse";
 
+
+export async function GET(request: Request) {
+    try {
+        const { searchParams } = new URL(request.url);
+        const userId = Number(searchParams.get("userId"));
+
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return Response.json(
+                { error: "Invalid userId" },
+                { status: 400 }
+            );
+        }
+
+        const documents = await db.orm.public.Document
+            .where({ userId: userId })
+            .orderBy((document) => document.createdAt.asc())
+            .all();
+
+        return Response.json(documents)
+    } catch (error) {
+        console.error("Error fetching documents", error);
+
+        return Response.json(
+            { error: "Failed to fetch docuemnts" },
+            { status: 500 }
+        )
+
+    }
+}
+
 export async function POST(request: Request) {
 
     const body = await request.formData();
@@ -17,8 +47,6 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    //file.arrayBuffer() - reads the files binary contents
-    //Buffer.from() - converts those bytes into a Nodejs Buffer
 
     const parser = new PDFParse({ data: buffer });
     const result = await parser.getText();
