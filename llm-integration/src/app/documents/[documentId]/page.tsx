@@ -165,24 +165,29 @@ export default function DocumentWorkspace() {
 
             <main className="mx-auto max-w-7xl px-5 py-8 md:px-8">
 
-            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+                <div className="flex flex-wrap gap-2 border-b border-slate-200">
 
-                {tabs.map((tab)=> {
-                    const Icon = tab.icon;
-                    return (
-                        <button
-                        key={tab.id}
-                        onClick={()=> setActiveTab(tab.id)}
-                        className=""
-                 
-                        >
+                    {tabs.map((tab) => {
+                        const Icon = tab.icon;
+                        return (
+                            <button
+                                key={tab.id}
+                                onClick={() => setActiveTab(tab.id)}
+                                className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${activeTab === tab.id
+                                    ? "border-indigo-600 text-indigo-700"
+                                    : "border-transparent text-slate-500 hover:text-slate-800"
+                                    }`}
+                            >
+                                <Icon size={17} />
+                                {tab.label}
 
-                        </button>
-                    )
-                })}
+
+                            </button>
+                        )
+                    })}
 
 
-            </div>
+                </div>
 
             </main>
 
