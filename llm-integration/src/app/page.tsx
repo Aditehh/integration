@@ -29,6 +29,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
+import Link from "next/link";
 
 // const documents = [
 //   {
@@ -551,9 +552,11 @@ export default function DashboardPage() {
                         </div>
 
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-800">
+                          <Link
+                            href={`documents/${document.id}`}
+                            className="truncate text-sm font-semibold text-slate-800">
                             {document.name}
-                          </p>
+                          </Link>
 
                           <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-400">
                             <span className="flex items-center gap-1">
