@@ -131,16 +131,60 @@ export default function DocumentWorkspace() {
             <header className="border-b border-slate-200 bg-white px-5 py-5 md:px-8">
 
                 <div className="mx-auto max-w-7xl">
+
                     <Link
-                        href={"/"}
+                        href="/"
                         className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-indigo-600"
                     >
-                        <ArrowLeft size={16}>
-                            Back to Dashboard
-                        </ArrowLeft>
+                        <ArrowLeft size={16} />
+                        Back to Dashboard
                     </Link>
+
+                    <div className="flex items-center gap-4">
+
+                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                            <FileText size={25} />
+                        </div>
+
+                        <div>
+                            <h1 className="text-xl font-bold md:text-2xl">
+                                {document.name}
+                            </h1>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                                Uploaded on{" "}
+                                {new Date(document.createdAt).toLocaleDateString()}
+                            </p>
+                        </div>
+
+                    </div>
+
                 </div>
+
             </header>
+
+            <main className="mx-auto max-w-7xl px-5 py-8 md:px-8">
+
+            <div className="flex flex-wrap gap-2 border-b border-slate-200">
+
+                {tabs.map((tab)=> {
+                    const Icon = tab.icon;
+                    return (
+                        <button
+                        key={tab.id}
+                        onClick={()=> setActiveTab(tab.id)}
+                        className=""
+                 
+                        >
+
+                        </button>
+                    )
+                })}
+
+
+            </div>
+
+            </main>
 
         </div>
     )
