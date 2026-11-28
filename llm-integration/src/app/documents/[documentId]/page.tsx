@@ -12,6 +12,8 @@ import {
     Send
 } from "lucide-react";
 
+
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -39,6 +41,8 @@ export default function DocumentWorkspace() {
     const [error, setError] = useState("");
 
     const [activeTab, setActiveTab] = useState<Tab>("chat");
+
+    const [activeconversationId, setActiveconversationId] = useState("")
 
     const TEST_USER_ID = 9;
 
@@ -84,6 +88,7 @@ export default function DocumentWorkspace() {
         fetchDocument();
     }, [documentId])
 
+    
     if (loading) {
         return (
             <div className="flex min-h-screen items-center justify-center">
@@ -293,7 +298,7 @@ export default function DocumentWorkspace() {
                             </div>
                         )}
 
-                        ```tsx
+                        
                         {activeTab === "summarize" && (
                             <div className="space-y-6">
 
@@ -387,7 +392,7 @@ export default function DocumentWorkspace() {
 
                             </div>
                         )}
-                        ```
+                        
 
                         {activeTab === "extract" && (
                             <div className="space-y-6">
