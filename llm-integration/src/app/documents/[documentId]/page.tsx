@@ -26,6 +26,12 @@ type Document = {
     createdAt: string;
 }
 
+type Conversation = {
+    id: number;
+    documentId: number;
+    userId: number;
+}
+
 type Tab = "chat" | "summarize" | "extract";
 
 
@@ -42,9 +48,59 @@ export default function DocumentWorkspace() {
 
     const [activeTab, setActiveTab] = useState<Tab>("chat");
 
-    const [activeconversationId, setActiveconversationId] = useState("")
+    const [activeConversationId, setActiveConversationId] = useState<Number | null>(null)
 
     const TEST_USER_ID = 9;
+
+
+    useEffect(() => {
+
+        async function fetchConversationId() {
+            try {
+                const response = await fetch(
+                    "/api/conversations", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        documentId: Number(documentId),
+                        userId: TEST_USER_ID
+                    })
+                }
+                );
+
+                if (!response.ok) {
+                    throw new Error("Failed to get the conversation")
+                }
+
+                const conversations: Conversation = await response.json();
+
+                const newId = conversations.id;
+
+                if (!newId) {
+                    throw new Error("Conversation cannot be created")
+                }
+
+                setActiveConversationId(newId)
+
+            } catch (error) {
+                console.error(error);
+                setError(
+                    error instanceof Error
+                        ? error.message
+                        : "Something Went wrong"
+                )
+
+            }
+        }
+
+        fetchConversationId();
+
+    }, [documentId])
+
+
+
 
     useEffect(() => {
 
@@ -88,7 +144,7 @@ export default function DocumentWorkspace() {
         fetchDocument();
     }, [documentId])
 
-    
+
     if (loading) {
         return (
             <div className="flex min-h-screen items-center justify-center">
@@ -298,7 +354,7 @@ export default function DocumentWorkspace() {
                             </div>
                         )}
 
-                        
+
                         {activeTab === "summarize" && (
                             <div className="space-y-6">
 
@@ -392,7 +448,9 @@ export default function DocumentWorkspace() {
 
                             </div>
                         )}
-                        
+
+
+
 
                         {activeTab === "extract" && (
                             <div className="space-y-6">
