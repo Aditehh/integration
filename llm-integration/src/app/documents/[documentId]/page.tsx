@@ -56,9 +56,9 @@ export default function DocumentWorkspace() {
                     throw new Error("Failed to Fetch documents")
                 }
 
-                const documents: Document[] = await response.json();
+                const documents: Document[] = await response.json(); //vvimp line
 
-                const selectedDocument = documents.find(
+                const selectedDocument = documents.find( //these also vvimp
                     (doc) => doc.id === Number(documentId)
                 );
 
@@ -189,11 +189,55 @@ export default function DocumentWorkspace() {
 
                 </div>
 
-            </main>
+                <Card className="mt-6 min-h-125 border-slate-200 shadow-sm">
 
-        </div>
+                    <CardContent className="p-6 md:p-8">
+
+                        {activeTab === "chat" && (
+                            <div>
+                                <h2 className="text-xl font-bold">
+                                    Chat with your document
+                                </h2>
+
+                                <p className="mt-2 text-sm text-slate-500">
+                                    Ask questions and get answers based on this document.
+                                </p>
+                            </div>
+                        )}
+
+                        {activeTab === "summarize" && (
+                            <div>
+                                <h2 className="text-xl font-bold">
+                                    Document Summary
+                                </h2>
+
+                                <p className="mt-2 text-sm text-slate-500">
+                                    Generate a short, medium, or detailed summary.
+                                </p>
+                            </div>
+                        )}
+
+                        {activeTab === "extract" && (
+                            <div>
+                                <h2 className="text-xl font-bold">
+                                    Extract Information
+                                </h2>
+
+                                <p className="mt-2 text-sm text-slate-500">
+                                    Extract important information and key details.
+                                </p>
+                            </div>
+                        )}
+
+                    </CardContent>
+
+                </Card>
+
+
+
+            </main >
+
+        </div >
     )
-
-
 
 } 
