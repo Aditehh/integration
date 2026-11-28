@@ -8,7 +8,8 @@ import {
     FileText,
     MessageSquare,
     Sparkles,
-    FileSearch
+    FileSearch,
+    Send
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -194,38 +195,344 @@ export default function DocumentWorkspace() {
                     <CardContent className="p-6 md:p-8">
 
                         {activeTab === "chat" && (
-                            <div>
-                                <h2 className="text-xl font-bold">
-                                    Chat with your document
-                                </h2>
+                            <div className="flex h-150 flex-col">
 
-                                <p className="mt-2 text-sm text-slate-500">
-                                    Ask questions and get answers based on this document.
-                                </p>
+                                {/* CHAT HEADER */}
+
+                                <div className="flex items-center gap-3 border-b border-slate-200 pb-5">
+
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                                        <Sparkles size={22} />
+                                    </div>
+
+                                    <div>
+                                        <h2 className="font-bold text-slate-900">
+                                            DocuMind AI Assistant
+                                        </h2>
+
+                                        <p className="text-sm text-slate-500">
+                                            Ask anything about your document
+                                        </p>
+                                    </div>
+
+                                    <div className="ml-auto">
+                                        <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                            Document Connected
+                                        </span>
+                                    </div>
+
+                                </div>
+
+
+                                {/* CONVERSATION AREA */}
+
+                                <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-8">
+
+                                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+                                        <MessageSquare size={27} />
+                                    </div>
+
+                                    <h3 className="text-lg font-semibold text-slate-800">
+                                        Start a conversation
+                                    </h3>
+
+                                    <p className="mt-2 max-w-md text-center text-sm text-slate-500">
+                                        Ask questions about {document.name}. I'll help you understand
+                                        its contents and find important information.
+                                    </p>
+
+                                    {/* SUGGESTED QUESTIONS */}
+
+                                    <div className="mt-7 grid w-full max-w-xl gap-3 sm:grid-cols-2">
+
+                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                            What is this document about?
+                                        </button>
+
+                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                            What are the key points?
+                                        </button>
+
+                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                            Are there any important dates?
+                                        </button>
+
+                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                            Explain this document simply.
+                                        </button>
+
+                                    </div>
+
+                                </div>
+
+
+                                {/* MESSAGE INPUT */}
+
+                                <div className="border-t border-slate-200 pt-5">
+
+                                    <div className="flex items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+
+                                        <textarea
+                                            placeholder="Ask something about your document..."
+                                            rows={2}
+                                            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400"
+                                        />
+
+                                        <Button className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
+                                            <Send size={18} />
+                                        </Button>
+
+                                    </div>
+
+                                    <p className="mt-3 text-center text-xs text-slate-400">
+                                        DocuMind AI can make mistakes. Verify important information.
+                                    </p>
+
+                                </div>
+
                             </div>
                         )}
 
+                        ```tsx
                         {activeTab === "summarize" && (
-                            <div>
-                                <h2 className="text-xl font-bold">
-                                    Document Summary
-                                </h2>
+                            <div className="space-y-6">
 
-                                <p className="mt-2 text-sm text-slate-500">
-                                    Generate a short, medium, or detailed summary.
-                                </p>
+                                {/* HEADER */}
+
+                                <div>
+                                    <div className="flex items-center gap-3">
+                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                                            <Sparkles size={22} />
+                                        </div>
+
+                                        <div>
+                                            <h2 className="text-xl font-bold">
+                                                Document Summary
+                                            </h2>
+                                            <p className="text-sm text-slate-500">
+                                                Get a clear overview of your document using AI.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* SUMMARY CONTROLS */}
+
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+
+                                    <h3 className="mb-3 text-sm font-semibold text-slate-800">
+                                        Choose summary length
+                                    </h3>
+
+                                    <div className="grid gap-3 sm:grid-cols-3">
+
+                                        <button className="rounded-lg border-2 border-indigo-500 bg-white p-4 text-left">
+                                            <p className="font-semibold text-slate-800">Short</p>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                A quick overview of the document.
+                                            </p>
+                                        </button>
+
+                                        <button className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
+                                            <p className="font-semibold text-slate-800">Medium</p>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                Important points with useful context.
+                                            </p>
+                                        </button>
+
+                                        <button className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
+                                            <p className="font-semibold text-slate-800">Detailed</p>
+                                            <p className="mt-1 text-xs text-slate-500">
+                                                A comprehensive document breakdown.
+                                            </p>
+                                        </button>
+
+                                    </div>
+
+                                    <Button className="mt-5 bg-indigo-600 hover:bg-indigo-700">
+                                        <Sparkles size={16} className="mr-2" />
+                                        Generate Summary
+                                    </Button>
+
+                                </div>
+
+                                {/* SUMMARY RESULT */}
+
+                                <div className="min-h-70 rounded-xl border border-slate-200 bg-white p-6">
+
+                                    <div className="mb-5 flex items-center justify-between">
+                                        <h3 className="font-semibold text-slate-800">
+                                            Generated Summary
+                                        </h3>
+                                    </div>
+
+                                    <div className="flex min-h-47.5 flex-col items-center justify-center text-center">
+
+                                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                                            <FileText size={26} />
+                                        </div>
+
+                                        <h4 className="font-medium text-slate-700">
+                                            No summary generated yet
+                                        </h4>
+
+                                        <p className="mt-2 max-w-sm text-sm text-slate-500">
+                                            Choose your preferred summary length and click
+                                            Generate Summary to get started.
+                                        </p>
+
+                                    </div>
+
+                                </div>
+
                             </div>
                         )}
+                        ```
 
                         {activeTab === "extract" && (
-                            <div>
-                                <h2 className="text-xl font-bold">
-                                    Extract Information
-                                </h2>
+                            <div className="space-y-6">
 
-                                <p className="mt-2 text-sm text-slate-500">
-                                    Extract important information and key details.
-                                </p>
+                                {/* HEADER */}
+
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                                        <FileSearch size={22} />
+                                    </div>
+
+                                    <div>
+                                        <h2 className="text-xl font-bold">
+                                            Extract Information
+                                        </h2>
+                                        <p className="text-sm text-slate-500">
+                                            Identify important details and information from your document.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* ACTION */}
+
+                                <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center">
+                                    <div>
+                                        <h3 className="font-semibold text-slate-800">
+                                            Document Analysis
+                                        </h3>
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            Let AI identify and organize the important information.
+                                        </p>
+                                    </div>
+
+                                    <Button className="bg-indigo-600 hover:bg-indigo-700">
+                                        <Sparkles size={16} className="mr-2" />
+                                        Extract Information
+                                    </Button>
+                                </div>
+
+                                {/* EXTRACTION RESULTS */}
+
+                                <div className="space-y-5">
+
+                                    {/* DOCUMENT OVERVIEW */}
+
+                                    <Card>
+                                        <CardContent className="p-5">
+                                            <h3 className="mb-3 font-semibold text-slate-800">
+                                                Document Overview
+                                            </h3>
+
+                                            <p className="text-sm text-slate-500">
+                                                Your extracted document description will appear here.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* PEOPLE AND ORGANIZATIONS */}
+
+                                    <div className="grid gap-5 md:grid-cols-2">
+
+                                        <Card>
+                                            <CardContent className="p-5">
+                                                <h3 className="mb-3 font-semibold text-slate-800">
+                                                    People
+                                                </h3>
+
+                                                <p className="text-sm text-slate-500">
+                                                    Extracted people and their roles will appear here.
+                                                </p>
+                                            </CardContent>
+                                        </Card>
+
+                                        <Card>
+                                            <CardContent className="p-5">
+                                                <h3 className="mb-3 font-semibold text-slate-800">
+                                                    Organizations
+                                                </h3>
+
+                                                <p className="text-sm text-slate-500">
+                                                    Identified organizations will appear here.
+                                                </p>
+                                            </CardContent>
+                                        </Card>
+
+                                    </div>
+
+                                    {/* IMPORTANT DATES */}
+
+                                    <Card>
+                                        <CardContent className="p-5">
+                                            <h3 className="mb-3 font-semibold text-slate-800">
+                                                Important Dates
+                                            </h3>
+
+                                            <p className="text-sm text-slate-500">
+                                                Important dates found in the document will appear here.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* FINANCIAL INFORMATION */}
+
+                                    <Card>
+                                        <CardContent className="p-5">
+                                            <h3 className="mb-3 font-semibold text-slate-800">
+                                                Financial Information
+                                            </h3>
+
+                                            <p className="text-sm text-slate-500">
+                                                Extracted amounts and financial details will appear here.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* KEY FACTS */}
+
+                                    <Card>
+                                        <CardContent className="p-5">
+                                            <h3 className="mb-3 font-semibold text-slate-800">
+                                                Key Facts
+                                            </h3>
+
+                                            <p className="text-sm text-slate-500">
+                                                Important facts and findings will appear here.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                    {/* DOCUMENT SPECIFIC INFORMATION */}
+
+                                    <Card>
+                                        <CardContent className="p-5">
+                                            <h3 className="mb-3 font-semibold text-slate-800">
+                                                Document-Specific Information
+                                            </h3>
+
+                                            <p className="text-sm text-slate-500">
+                                                Additional information relevant to this document type will appear here.
+                                            </p>
+                                        </CardContent>
+                                    </Card>
+
+                                </div>
+
                             </div>
                         )}
 
