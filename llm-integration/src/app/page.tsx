@@ -227,6 +227,7 @@ export default function DashboardPage() {
             </Button>
 
             <Button
+              formTarget="_documents"
               variant="ghost"
               className="w-full justify-start gap-3 text-slate-600"
             >
@@ -541,6 +542,7 @@ export default function DashboardPage() {
                   documents.map((document) => (
 
                     <div
+                     popoverTarget="documents"
                       key={document.id}
                       className="flex flex-col gap-4 p-4 transition-colors hover:bg-slate-50 sm:flex-row sm:justify-between md:px-6"
                     >
