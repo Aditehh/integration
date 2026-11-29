@@ -16,12 +16,14 @@ export async function POST(request: Request) {
             { "status": 400 }
         )
     }
+
     if (typeof body.conversationId !== "number") {
         return Response.json(   
             { "error": "invalid id string its" },
             { "status": 400 }
         )
     }
+
     if (body.conversationId <= 0) {
         return Response.json(
             { "error": "invalid negative shit id" },
@@ -29,6 +31,7 @@ export async function POST(request: Request) {
             { "status": 400 }
         )
     }
+
     if (body.message.length === 0 ) {
         return Response.json(
             { "error": "empty message field" },
@@ -36,6 +39,7 @@ export async function POST(request: Request) {
             { "status": 400 }
         )
     }
+    
     if (!body.message) {
         return Response.json(
             { "error": "no message field" },

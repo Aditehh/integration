@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { Conversations } from "openai/resources/index.mjs";
 
 type Document = {
     id: number;
@@ -33,6 +34,17 @@ type Conversation = {
 }
 
 type Tab = "chat" | "summarize" | "extract";
+
+type Message = {
+    role: "user" | "assistant";
+    content: string;
+}
+
+type ChatResponse = {
+    answer: string | null;
+}
+
+
 
 
 export default function DocumentWorkspace() {
@@ -51,10 +63,13 @@ export default function DocumentWorkspace() {
     const [activeConversationId, setActiveConversationId] = useState<Number | null>(null)
 
     const [message, setMessage] = useState("")
-    const [messages, setMessages] = useState([])
+    const [messages, setMessages] = useState<Message[]>([])
     const [isSending, setIsSending] = useState(false);
 
     const TEST_USER_ID = 9;
+
+    console.log(message)
+
 
 
     useEffect(() => {
@@ -80,13 +95,13 @@ export default function DocumentWorkspace() {
 
                 const conversations: Conversation = await response.json();
 
-                const newId = conversations.id;
+                const newConversationId = conversations.id;
 
-                if (!newId) {
+                if (!newConversationId) {
                     throw new Error("Conversation cannot be created")
                 }
 
-                setActiveConversationId(newId)
+                setActiveConversationId(newConversationId)
 
             } catch (error) {
                 console.error(error);
@@ -103,6 +118,70 @@ export default function DocumentWorkspace() {
 
     }, [documentId])
 
+
+
+
+    async function handleSendMessage() {
+            const userMessage = message.trim();
+
+            if(!userMessage || !activeConversationId || isSending) {
+                return;
+            }
+
+        try {
+            setError("")
+            setIsSending(true)
+
+            // chat ma user ko message send garni
+
+            setMessages((prev) => [
+                ...prev,
+                {
+                    role: "user",
+                    content: userMessage
+                }
+            ])
+
+            setMessage("");
+
+            const response = await fetch(
+                "/api/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    conversationId: Number(activeConversationId),
+                    message: userMessage
+                })
+            }
+            )
+            if (!response.ok) {
+                throw new Error("Cannot access the chat")
+            }
+            const answerMessage: ChatResponse = await response.json();
+
+            setMessages((prev)=> [
+                ...prev,
+                {
+                    role: "assistant",
+                    content: answerMessage.answer ?? ""
+                }
+            ])
+
+        } catch (error) {
+            console.error(error);
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Something Went wrong"
+            )
+
+        } finally{
+            setIsSending(false)
+        }
+    }
+    // handleSendMessage();
 
 
 
@@ -339,11 +418,15 @@ export default function DocumentWorkspace() {
 
                                         <textarea
                                             placeholder="Ask something about your document..."
+                                            value={message}
+                                            onChange={(e) => setMessage(e.target.value)}
                                             rows={2}
                                             className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400"
                                         />
 
-                                        <Button className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
+                                        <Button 
+                                        onClick={()=>handleSendMessage()}
+                                        className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
                                             <Send size={18} />
                                         </Button>
 
