@@ -50,6 +50,10 @@ export default function DocumentWorkspace() {
 
     const [activeConversationId, setActiveConversationId] = useState<Number | null>(null)
 
+    const [message, setMessage] = useState("")
+    const [messages, setMessages] = useState([])
+    const [isSending, setIsSending] = useState(false);
+
     const TEST_USER_ID = 9;
 
 
