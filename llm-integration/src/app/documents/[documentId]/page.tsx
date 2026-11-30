@@ -506,27 +506,33 @@ export default function DocumentWorkspace() {
                                                     )}
 
                                                     <div
-                                                        className={`max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
+                                                        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
                                                             ? "rounded-br-md bg-indigo-600 text-white"
                                                             : "rounded-bl-md border border-slate-200 bg-white text-slate-700"
                                                             }`}
                                                     >
-                                                        {msg.role === "assistant" && (
-
-                                                            msg.content
-                                                        )}
+                                                        {msg.content}
                                                     </div>
                                                 </div>
                                             ))}
 
+                                            {/* AI LOADING INDICATOR */}
+
                                             {isSending && (
                                                 <div className="flex w-full justify-start">
+
                                                     <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
                                                         <Sparkles size={18} />
                                                     </div>
 
                                                     <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-5 py-4 shadow-sm">
-                                                        "flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-5 py-4 shadow-sm"
+
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400"></span>
+
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:150ms]"></span>
+
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:300ms]"></span>
+
                                                     </div>
                                                 </div>
                                             )}
