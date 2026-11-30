@@ -10,7 +10,8 @@ import {
     Sparkles,
     FileSearch,
     Send,
-    Divide
+    Divide,
+    ArrowUpRight
 } from "lucide-react";
 
 
@@ -373,7 +374,7 @@ export default function DocumentWorkspace() {
                                 {/* CONVERSATION AREA */}
 
 
-                                <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-8">
+                                {/* <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-8">
                                     {messages.length === 0 ? (
                                         <>
                                             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
@@ -410,7 +411,7 @@ export default function DocumentWorkspace() {
                                     ) : (
                                         <div>
                                             {/* Render messages here */}
-                                            {messages.map((msg, index) => (
+                                {/* {messages.map((msg, index) => (
                                                 <div
                                                     key={index}
                                                     className={`flex w-full mb-5 ${msg.role === "user"
@@ -418,10 +419,12 @@ export default function DocumentWorkspace() {
                                                         : "justify-start"
                                                         }`}
                                                 >
-                                                    <div>
+                                                    <div
+                                                        className="max-w-[85%] sm:max-w-[75%] lg:max-w-[65%] px-5 py-3 rounded-2xl shadow-sm text-sm leading-7 whitespace-pre-wrap wrap-break-word"
+                                                    >
                                                         {msg.role === "user" && (
                                                             <div
-                                                                className="bg-indigo-800 text-white p-4 max-w-xl rounded-2xl"
+                                                                className="bg-indigo-600 text-white rounded-br-md"
                                                             >
                                                                 {msg.content}
                                                             </div>
@@ -430,7 +433,7 @@ export default function DocumentWorkspace() {
                                                     </div>
                                                     <div>
                                                         {msg.role === "assistant" && (
-                                                            <div className="bg-gray-800 text-white p-4 max-w-xl rounded-2xl">
+                                                            <div className="bg-white text-slate-800 border border-slate-200 rounded-bl-md">
                                                                 {msg.content}
                                                             </div>
                                                         )}
@@ -441,6 +444,83 @@ export default function DocumentWorkspace() {
                                             }
                                         </div>
                                     )}
+                                </div> */}
+
+                                <div className="flex flex-1 flex-col overflow-y-auto px-2 py-6 sm:px-4">
+
+                                    {messages.length === 0 ? (
+                                        <div className="flex flex-1 flex-col items-center justify-center py-8">
+
+                                            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
+                                                <MessageSquare size={30} />
+                                            </div>
+
+                                            <h3 className="text-xl font-semibold tracking-tight text-slate-800">
+                                                Start a conversation
+                                            </h3>
+
+                                            <p className="mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
+                                                Ask questions about {document.name}. I'll help you understand
+                                                its contents and find important information.
+                                            </p>
+
+                                            <div className="mt-8 grid w-full max-w-xl gap-3 sm:grid-cols-2">
+
+                                                {[
+                                                    "What is this document about?",
+                                                    "What are the key points?",
+                                                    "Are there any important dates?",
+                                                    "Explain this document simply."
+                                                ].map((question, index) => (
+                                                    <button
+                                                        key={index}
+                                                        className="group rounded-xl border border-slate-200 bg-white p-4 text-left text-sm font-medium text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 hover:shadow-md"
+                                                    >
+                                                        <div className="flex items-center justify-between gap-3">
+                                                            <span>{question}</span>
+                                                            <ArrowUpRight
+                                                                size={16}
+                                                                className="shrink-0 text-slate-400 transition-colors group-hover:text-indigo-600"
+                                                            />
+                                                        </div>
+                                                    </button>
+                                                ))}
+
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <div className="flex w-full flex-col gap-6">
+
+                                            {messages.map((msg, index) => (
+                                                <div
+                                                    key={index}
+                                                    className={`flex w-full ${msg.role === "user"
+                                                            ? "justify-end"
+                                                            : "justify-start"
+                                                        }`}
+                                                >
+
+                                                    {msg.role === "assistant" && (
+                                                        <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                                                            <Sparkles size={18} />
+                                                        </div>
+                                                    )}
+
+                                                    <div
+                                                        className={`max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
+                                                                ? "rounded-br-md bg-indigo-600 text-white"
+                                                                : "rounded-bl-md border border-slate-200 bg-white text-slate-700"
+                                                            }`}
+                                                    >
+                                                        {msg.content}
+                                                    </div>
+
+                                                </div>
+                                            ))}
+
+                                        </div>
+                                    )}
+
                                 </div>
 
                                 {/* MESSAGE INPUT */}
