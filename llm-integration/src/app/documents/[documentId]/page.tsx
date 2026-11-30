@@ -9,7 +9,8 @@ import {
     MessageSquare,
     Sparkles,
     FileSearch,
-    Send
+    Send,
+    Divide
 } from "lucide-react";
 
 
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Conversations } from "openai/resources/index.mjs";
+import { matchesGlob } from "path";
 
 type Document = {
     id: number;
@@ -43,7 +45,6 @@ type Message = {
 type ChatResponse = {
     answer: string | null;
 }
-
 
 
 
@@ -121,12 +122,13 @@ export default function DocumentWorkspace() {
 
 
 
-    async function handleSendMessage() {
-            const userMessage = message.trim();
 
-            if(!userMessage || !activeConversationId || isSending) {
-                return;
-            }
+    async function handleSendMessage() {
+        const userMessage = message.trim();
+
+        if (!userMessage || !activeConversationId || isSending) {
+            return;
+        }
 
         try {
             setError("")
@@ -161,7 +163,7 @@ export default function DocumentWorkspace() {
             }
             const answerMessage: ChatResponse = await response.json();
 
-            setMessages((prev)=> [
+            setMessages((prev) => [
                 ...prev,
                 {
                     role: "assistant",
@@ -177,7 +179,7 @@ export default function DocumentWorkspace() {
                     : "Something Went wrong"
             )
 
-        } finally{
+        } finally {
             setIsSending(false)
         }
     }
@@ -370,45 +372,76 @@ export default function DocumentWorkspace() {
 
                                 {/* CONVERSATION AREA */}
 
+
                                 <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-8">
+                                    {messages.length === 0 ? (
+                                        <>
+                                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+                                                <MessageSquare size={27} />
+                                            </div>
 
-                                    <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
-                                        <MessageSquare size={27} />
-                                    </div>
+                                            <h3 className="text-lg font-semibold text-slate-800">
+                                                Start a conversation
+                                            </h3>
 
-                                    <h3 className="text-lg font-semibold text-slate-800">
-                                        Start a conversation
-                                    </h3>
+                                            <p className="mt-2 max-w-md text-center text-sm text-slate-500">
+                                                Ask questions about {document.name}. I'll help you understand
+                                                its contents and find important information.
+                                            </p>
 
-                                    <p className="mt-2 max-w-md text-center text-sm text-slate-500">
-                                        Ask questions about {document.name}. I'll help you understand
-                                        its contents and find important information.
-                                    </p>
+                                            <div className="mt-7 grid w-full max-w-xl gap-3 sm:grid-cols-2">
+                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                                    What is this document about?
+                                                </button>
 
-                                    {/* SUGGESTED QUESTIONS */}
+                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                                    What are the key points?
+                                                </button>
 
-                                    <div className="mt-7 grid w-full max-w-xl gap-3 sm:grid-cols-2">
+                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                                    Are there any important dates?
+                                                </button>
 
-                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                            What is this document about?
-                                        </button>
+                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
+                                                    Explain this document simply.
+                                                </button>
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <div>
+                                            {/* Render messages here */}
+                                            {messages.map((msg, index) => (
+                                                <div
+                                                    key={index}
+                                                    className={`flex w-full mb-5 ${msg.role === "user"
+                                                        ? "justify-end"
+                                                        : "justify-start"
+                                                        }`}
+                                                >
+                                                    <div>
+                                                        {msg.role === "user" && (
+                                                            <div
+                                                                className="bg-indigo-800 text-white p-4 max-w-xl rounded-2xl"
+                                                            >
+                                                                {msg.content}
+                                                            </div>
+                                                        )
+                                                        }
+                                                    </div>
+                                                    <div>
+                                                        {msg.role === "assistant" && (
+                                                            <div className="bg-gray-800 text-white p-4 max-w-xl rounded-2xl">
+                                                                {msg.content}
+                                                            </div>
+                                                        )}
 
-                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                            What are the key points?
-                                        </button>
-
-                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                            Are there any important dates?
-                                        </button>
-
-                                        <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                            Explain this document simply.
-                                        </button>
-
-                                    </div>
-
+                                                    </div>
+                                                </div>
+                                            ))
+                                            }
+                                        </div>
+                                    )}
                                 </div>
-
 
                                 {/* MESSAGE INPUT */}
 
@@ -424,9 +457,9 @@ export default function DocumentWorkspace() {
                                             className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400"
                                         />
 
-                                        <Button 
-                                        onClick={()=>handleSendMessage()}
-                                        className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
+                                        <Button
+                                            onClick={() => handleSendMessage()}
+                                            className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
                                             <Send size={18} />
                                         </Button>
 
