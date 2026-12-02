@@ -47,6 +47,13 @@ type ChatResponse = {
     answer: string | null;
 }
 
+type SummaryLength = "short" | "medium" | "detailed"
+
+type YourSummaryType = {
+
+}
+
+
 
 
 export default function DocumentWorkspace() {
@@ -68,6 +75,10 @@ export default function DocumentWorkspace() {
     const [messages, setMessages] = useState<Message[]>([])
     const [isSending, setIsSending] = useState(false);
 
+    const [selectedLength, setSelectedLength] = useState<SummaryLength>("short");
+    const [isEmpty, setIsEmpty] = useState(true);
+    const [isCompleted, setIsCompleted] = useState(false);
+    const [summary, setSummary] = useState<YourSummaryType | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
 
@@ -194,6 +205,44 @@ export default function DocumentWorkspace() {
     }
     // handleSendMessage();
 
+    async function handleGenerateSummary() {
+        try {
+            setLoading(true);
+            setError("");
+
+            const response = await fetch(
+                `/api/documents/summarize`, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    documentId: document?.id,
+                    summaryLength: selectedLength,
+                })
+
+            })
+
+            if (!response.ok) {
+                throw new Error("Cannot Fetch the summary")
+            }
+
+            const data = await response.json();
+
+            setSummary(data);
+        } catch (error) {
+            console.error(error);
+            setError(
+                error instanceof Error
+                    ? error.message
+                    : "Something Went wrong"
+            )
+
+        } finally {
+            setLoading(false)
+        }
+    }
+    // handleGenerateSummary();
 
 
     useEffect(() => {
@@ -559,27 +608,45 @@ export default function DocumentWorkspace() {
 
                                 <div className="border-t border-slate-200 pt-5">
 
-                                    <div className="flex items-end gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
+                                    <div className="group flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-sm transition-all duration-200 focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50">
 
                                         <textarea
-                                            placeholder="Ask something about your document..."
+                                            placeholder="Ask anything about your document..."
                                             value={message}
                                             onChange={(e) => setMessage(e.target.value)}
                                             rows={2}
-                                            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-slate-400"
+                                            onKeyDown={(e) => {
+
+                                                if (e.key === "Enter" && e.shiftKey) {
+                                                    return;
+                                                }
+                                                if (e.key === "Enter") {
+                                                    e.preventDefault();
+                                                    handleSendMessage();
+                                                }
+                                            }
+                                            }
+                                            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed text-slate-700 outline-none placeholder:text-slate-400"
                                         />
 
                                         <Button
                                             onClick={() => handleSendMessage()}
-                                            className="h-10 w-10 shrink-0 rounded-lg bg-indigo-600 p-0 hover:bg-indigo-700">
+                                            className="h-11 w-11 shrink-0 rounded-xl bg-indigo-600 p-0 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:translate-y-0"
+                                        >
                                             <Send size={18} />
                                         </Button>
 
                                     </div>
 
-                                    <p className="mt-3 text-center text-xs text-slate-400">
-                                        DocuMind AI can make mistakes. Verify important information.
-                                    </p>
+                                    <div className="mt-3 flex items-center justify-center gap-2">
+                                        <Sparkles size={13} className="text-indigo-400" />
+
+                                        <p className="text-xs text-slate-400">
+                                            Powered by DocuMind AI · AI can make mistakes. Verify important information.
+                                        </p>
+                                    </div>
+
+
 
                                 </div>
 
@@ -642,7 +709,9 @@ export default function DocumentWorkspace() {
 
                                     </div>
 
-                                    <Button className="mt-5 bg-indigo-600 hover:bg-indigo-700">
+                                    <Button
+                                        onClick={handleGenerateSummary}
+                                        className="mt-5 bg-indigo-600 hover:bg-indigo-700 ">
                                         <Sparkles size={16} className="mr-2" />
                                         Generate Summary
                                     </Button>
