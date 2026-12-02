@@ -68,10 +68,18 @@ export default function DocumentWorkspace() {
     const [messages, setMessages] = useState<Message[]>([])
     const [isSending, setIsSending] = useState(false);
 
+    const messagesEndRef = useRef<HTMLDivElement>(null)
+
+
     const TEST_USER_ID = 9;
 
     console.log(message)
 
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({
+            behavior: "smooth",
+        })
+    }, [messages, isSending])
 
 
     useEffect(() => {
@@ -270,6 +278,9 @@ export default function DocumentWorkspace() {
             icon: FileSearch
         }
     ];
+
+
+
 
     return (
         <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
@@ -536,6 +547,8 @@ export default function DocumentWorkspace() {
                                                     </div>
                                                 </div>
                                             )}
+
+                                            <div ref={messagesEndRef} />
 
                                         </div>
                                     )}
