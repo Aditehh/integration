@@ -434,78 +434,6 @@ export default function DocumentWorkspace() {
                                 {/* CONVERSATION AREA */}
 
 
-                                {/* <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto py-8">
-                                    {messages.length === 0 ? (
-                                        <>
-                                            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
-                                                <MessageSquare size={27} />
-                                            </div>
-
-                                            <h3 className="text-lg font-semibold text-slate-800">
-                                                Start a conversation
-                                            </h3>
-
-                                            <p className="mt-2 max-w-md text-center text-sm text-slate-500">
-                                                Ask questions about {document.name}. I'll help you understand
-                                                its contents and find important information.
-                                            </p>
-
-                                            <div className="mt-7 grid w-full max-w-xl gap-3 sm:grid-cols-2">
-                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                                    What is this document about?
-                                                </button>
-
-                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                                    What are the key points?
-                                                </button>
-
-                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                                    Are there any important dates?
-                                                </button>
-
-                                                <button className="rounded-xl border border-slate-200 p-4 text-left text-sm text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50">
-                                                    Explain this document simply.
-                                                </button>
-                                            </div>
-                                        </>
-                                    ) : (
-                                        <div>
-                                            {/* Render messages here */}
-                                {/* {messages.map((msg, index) => (
-                                                <div
-                                                    key={index}
-                                                    className={`flex w-full mb-5 ${msg.role === "user"
-                                                        ? "justify-end"
-                                                        : "justify-start"
-                                                        }`}
-                                                >
-                                                    <div
-                                                        className="max-w-[85%] sm:max-w-[75%] lg:max-w-[65%] px-5 py-3 rounded-2xl shadow-sm text-sm leading-7 whitespace-pre-wrap wrap-break-word"
-                                                    >
-                                                        {msg.role === "user" && (
-                                                            <div
-                                                                className="bg-indigo-600 text-white rounded-br-md"
-                                                            >
-                                                                {msg.content}
-                                                            </div>
-                                                        )
-                                                        }
-                                                    </div>
-                                                    <div>
-                                                        {msg.role === "assistant" && (
-                                                            <div className="bg-white text-slate-800 border border-slate-200 rounded-bl-md">
-                                                                {msg.content}
-                                                            </div>
-                                                        )}
-
-                                                    </div>
-                                                </div>
-                                            ))
-                                            }
-                                        </div>
-                                    )}
-                                </div> */}
-
                                 <div className="flex flex-1 flex-col overflow-y-auto px-2 py-6 sm:px-4">
 
                                     {messages.length === 0 ? (
@@ -686,26 +614,33 @@ export default function DocumentWorkspace() {
 
                                     <div className="grid gap-3 sm:grid-cols-3">
 
-                                        <button className="rounded-lg border-2 border-indigo-500 bg-white p-4 text-left">
+                                        <Button
+                                            onClick={() => setSelectedLength("short")}
+                                            className="rounded-lg border-2 border-indigo-500 bg-white p-4 text-left ">
                                             <p className="font-semibold text-slate-800">Short</p>
+
                                             <p className="mt-1 text-xs text-slate-500">
                                                 A quick overview of the document.
                                             </p>
-                                        </button>
+                                        </Button>
 
-                                        <button className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
+                                        <Button
+                                            onClick={() => setSelectedLength("medium")}
+                                            className="rounded-lg border border-slate-200 bg-white p-4 text-left transition ">
                                             <p className="font-semibold text-slate-800">Medium</p>
                                             <p className="mt-1 text-xs text-slate-500">
                                                 Important points with useful context.
                                             </p>
-                                        </button>
+                                        </Button>
 
-                                        <button className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
+                                        <Button
+                                            onClick={() => setSelectedLength("detailed")}
+                                            className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
                                             <p className="font-semibold text-slate-800">Detailed</p>
                                             <p className="mt-1 text-xs text-slate-500">
                                                 A comprehensive document breakdown.
                                             </p>
-                                        </button>
+                                        </Button>
 
                                     </div>
 
@@ -715,7 +650,7 @@ export default function DocumentWorkspace() {
                                         type="button"
                                         className="mt-5 bg-indigo-600 hover:bg-indigo-700 ">
                                         <Sparkles size={16} className="mr-2" />
-                                        Generate Summary
+                                        {loading ? "Generating..." : "Generate Summary"}
                                     </Button>
 
                                 </div>
@@ -723,7 +658,7 @@ export default function DocumentWorkspace() {
                                 {/* SUMMARY RESULT */}
 
                                 <div className="min-h-70 rounded-xl border border-slate-200 bg-white p-6">
-                                    {loading ? (
+                                    {/* {loading ? (
                                         <div>
                                             Loading
                                         </div>
@@ -756,6 +691,92 @@ export default function DocumentWorkspace() {
 
                                             </div>
                                         </>
+                                    )} */}
+
+                                    <div className="mb-6 flex items-center justify-between">
+                                        <div>
+                                            <h3 className="text-lg font-semibold text-slate-800">
+                                                Generated Summary
+                                            </h3>
+                                            <p className="mt-1 text-sm text-slate-500">
+                                                AI-generated insights from your document.
+                                            </p>
+                                        </div>
+
+                                        {summary && !loading && (
+                                            <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                                Completed
+                                            </span>
+                                        )}
+                                    </div>
+
+                                    {/* LOADING STATE */}
+                                    {loading ? (
+                                        <div className="flex min-h-52 flex-col items-center justify-center text-center">
+
+                                            <div className="relative mb-5 flex h-14 w-14 items-center justify-center">
+                                                <div className="absolute h-14 w-14 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
+                                                <Sparkles size={22} className="text-indigo-600" />
+                                            </div>
+
+                                            <h4 className="font-semibold text-slate-800">
+                                                Generating your summary...
+                                            </h4>
+
+                                            <p className="mt-2 max-w-sm text-sm text-slate-500">
+                                                DocuMind AI is analyzing your document and extracting its important information.
+                                            </p>
+
+                                            <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-slate-100">
+                                                <div className="h-full w-1/2 animate-pulse rounded-full bg-indigo-600" />
+                                            </div>
+
+                                            <p className="mt-3 text-xs text-slate-400">
+                                                This may take a few moments.
+                                            </p>
+
+                                        </div>
+
+                                    ) : summary ? (
+
+                                        /* GENERATED SUMMARY */
+                                        <div className="rounded-xl bg-slate-50 p-5">
+
+                                            <div className="mb-4 flex items-center gap-2">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
+                                                    <Sparkles size={17} />
+                                                </div>
+
+                                                <h4 className="font-semibold text-slate-800">
+                                                    Executive Summary
+                                                </h4>
+                                            </div>
+
+                                            <div className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                                                {summary.executive_summary}
+                                            </div>
+
+                                        </div>
+
+                                    ) : (
+
+                                        /* EMPTY STATE */
+                                        <div className="flex min-h-52 flex-col items-center justify-center text-center">
+
+                                            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                                                <FileText size={28} />
+                                            </div>
+
+                                            <h4 className="font-semibold text-slate-800">
+                                                No summary generated yet
+                                            </h4>
+
+                                            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
+                                                Choose your preferred summary length and click
+                                                Generate Summary to get an AI-powered overview of your document.
+                                            </p>
+
+                                        </div>
                                     )}
                                 </div>
 
