@@ -566,7 +566,7 @@ export default function DocumentWorkspace() {
                                                     )}
 
                                                     <div
-                                                        className={`max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
+                                                        className={`max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
                                                             ? "rounded-br-md bg-indigo-600 text-white"
                                                             : "rounded-bl-md border border-slate-200 bg-white text-slate-700"
                                                             }`}
