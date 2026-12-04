@@ -78,7 +78,8 @@ export default function DocumentWorkspace() {
 
     const [selectedLength, setSelectedLength] = useState<SummaryLength>("short");
     const [isEmpty, setIsEmpty] = useState(true);
-    const [isCompleted, setIsCompleted] = useState(false);
+    const [isdocumentLoading, setIsdocumentLoading] = useState(true);
+    const [isSummaryLoading, setIsSummaryLoading] = useState(false);
     const [summary, setSummary] = useState<YourSummaryType | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -614,43 +615,68 @@ export default function DocumentWorkspace() {
 
                                     <div className="grid gap-3 sm:grid-cols-3">
 
-                                        <Button
-                                            onClick={() => setSelectedLength("short")}
-                                            className="rounded-lg border-2 border-indigo-500 bg-white p-4 text-left ">
-                                            <p className="font-semibold text-slate-800">Short</p>
+                                        <div className="grid gap-3 sm:grid-cols-3">
 
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                A quick overview of the document.
-                                            </p>
-                                        </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-pressed={selectedLength === "short"}
+                                                onClick={() => setSelectedLength("short")}
+                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "short"
+                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
+                                                    : "border-slate-200 bg-white hover:border-indigo-300"
+                                                    }`}
+                                            >
+                                                <p className="font-semibold text-slate-800">Short</p>
+                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
+                                                    A quick overview of the document.
+                                                </p>
+                                            </Button>
 
-                                        <Button
-                                            onClick={() => setSelectedLength("medium")}
-                                            className="rounded-lg border border-slate-200 bg-white p-4 text-left transition ">
-                                            <p className="font-semibold text-slate-800">Medium</p>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                Important points with useful context.
-                                            </p>
-                                        </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-pressed={selectedLength === "medium"}
+                                                onClick={() => setSelectedLength("medium")}
+                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "medium"
+                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
+                                                    : "border-slate-200 bg-white hover:border-indigo-300"
+                                                    }`}
+                                            >
+                                                <p className="font-semibold text-slate-800">Medium</p>
+                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
+                                                    Important points with useful context.
+                                                </p>
+                                            </Button>
 
-                                        <Button
-                                            onClick={() => setSelectedLength("detailed")}
-                                            className="rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-indigo-300">
-                                            <p className="font-semibold text-slate-800">Detailed</p>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                A comprehensive document breakdown.
-                                            </p>
-                                        </Button>
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                aria-pressed={selectedLength === "detailed"}
+                                                onClick={() => setSelectedLength("detailed")}
+                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "detailed"
+                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
+                                                    : "border-slate-200 bg-white hover:border-indigo-300"
+                                                    }`}
+                                            >
+                                                <p className="font-semibold text-slate-800">Detailed</p>
+                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
+                                                    A comprehensive document breakdown.
+                                                </p>
+                                            </Button>
+
+                                        </div>
 
                                     </div>
 
                                     <Button
-                                        onClick={handleGenerateSummary}
-                                        disabled={loading}
                                         type="button"
-                                        className="mt-5 bg-indigo-600 hover:bg-indigo-700 ">
+                                        onClick={handleGenerateSummary}
+                                        disabled={isSummaryLoading}
+                                        className="mt-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60"
+                                    >
                                         <Sparkles size={16} className="mr-2" />
-                                        {loading ? "Generating..." : "Generate Summary"}
+                                        {isSummaryLoading ? "Generating..." : "Generate Summary"}
                                     </Button>
 
                                 </div>
