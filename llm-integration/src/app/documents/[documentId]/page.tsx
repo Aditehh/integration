@@ -50,6 +50,7 @@ type ChatResponse = {
 type SummaryLength = "short" | "medium" | "detailed"
 
 type YourSummaryType = {
+    executive_summary: string;
 
 }
 
@@ -242,7 +243,6 @@ export default function DocumentWorkspace() {
             setLoading(false)
         }
     }
-    // handleGenerateSummary();
 
 
     useEffect(() => {
@@ -711,6 +711,8 @@ export default function DocumentWorkspace() {
 
                                     <Button
                                         onClick={handleGenerateSummary}
+                                        disabled={loading}
+                                        type="button"
                                         className="mt-5 bg-indigo-600 hover:bg-indigo-700 ">
                                         <Sparkles size={16} className="mr-2" />
                                         Generate Summary
@@ -721,30 +723,40 @@ export default function DocumentWorkspace() {
                                 {/* SUMMARY RESULT */}
 
                                 <div className="min-h-70 rounded-xl border border-slate-200 bg-white p-6">
-
-                                    <div className="mb-5 flex items-center justify-between">
-                                        <h3 className="font-semibold text-slate-800">
-                                            Generated Summary
-                                        </h3>
-                                    </div>
-
-                                    <div className="flex min-h-47.5 flex-col items-center justify-center text-center">
-
-                                        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                                            <FileText size={26} />
+                                    {loading ? (
+                                        <div>
+                                            Loading
                                         </div>
+                                    ) : summary ? (
+                                        <div>
+                                            <pre>{JSON.stringify(summary.executive_summary, null, 2)}</pre>
+                                        </div>
+                                    ) : (
+                                        <>
+                                            <div className="mb-5 flex items-center justify-between">
+                                                <h3 className="font-semibold text-slate-800">
+                                                    Generated Summary
+                                                </h3>
+                                            </div>
 
-                                        <h4 className="font-medium text-slate-700">
-                                            No summary generated yet
-                                        </h4>
+                                            <div className="flex min-h-47.5 flex-col items-center justify-center text-center">
 
-                                        <p className="mt-2 max-w-sm text-sm text-slate-500">
-                                            Choose your preferred summary length and click
-                                            Generate Summary to get started.
-                                        </p>
+                                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                                                    <FileText size={26} />
+                                                </div>
 
-                                    </div>
+                                                <h4 className="font-medium text-slate-700">
+                                                    No summary generated yet
+                                                </h4>
 
+                                                <p className="mt-2 max-w-sm text-sm text-slate-500">
+                                                    Choose your preferred summary length and click
+                                                    Generate Summary to get started.
+                                                </p>
+
+                                            </div>
+                                        </>
+                                    )}
                                 </div>
 
                             </div>
