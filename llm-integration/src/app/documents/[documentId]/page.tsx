@@ -21,6 +21,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Conversations } from "openai/resources/index.mjs";
 import { matchesGlob } from "path";
+import { JsonValue } from "@prisma/orm-postgres/target/codec-types";
 
 type Document = {
     id: number;
@@ -54,6 +55,48 @@ type YourSummaryType = {
 
 }
 
+type Person = {
+    name: string;
+    role: string;
+    details: string;
+}
+
+type Organization = {
+    name: string;
+    type: string;
+    details: string;
+}
+
+type Important_Date = {
+    date: string;
+    event: string;
+    description: string;
+}
+
+type Financial = {
+    amount: string;
+    currency: string;
+    type: string;
+    description: string;
+}
+
+type KeyFacts= {
+    fact: string;
+    category: string;
+}
+
+type ExtractionFields = {
+    document_type: string | null;
+    document_description: string | null;
+    people: Person[];
+    organizations: Organization[];
+    important_dates: Important_Date[];
+    financial_information: Financial[];
+    key_facts: KeyFacts[];
+    document_specific_information: {
+        [key: string]: JsonValue;
+    };
+}
 
 
 
@@ -142,7 +185,13 @@ export default function DocumentWorkspace() {
     }, [documentId])
 
 
+    async function handleExtract() {
+        try {
 
+        } catch (error) {
+
+        }
+    }
 
 
     async function handleSendMessage() {
@@ -674,7 +723,7 @@ export default function DocumentWorkspace() {
                                         onClick={handleGenerateSummary}
                                         disabled={isSummaryLoading}
                                         className="mt-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60"
-                                    >  
+                                    >
                                         <Sparkles size={16} className="mr-2" />
                                         {isSummaryLoading ? "Generating..." : "Generate Summary"}
                                     </Button>
