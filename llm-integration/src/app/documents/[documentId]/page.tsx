@@ -674,7 +674,7 @@ export default function DocumentWorkspace() {
                                         onClick={handleGenerateSummary}
                                         disabled={isSummaryLoading}
                                         className="mt-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60"
-                                    >
+                                    >  
                                         <Sparkles size={16} className="mr-2" />
                                         {isSummaryLoading ? "Generating..." : "Generate Summary"}
                                     </Button>
