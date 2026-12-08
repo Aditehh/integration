@@ -11,7 +11,8 @@ import {
     FileSearch,
     Send,
     Divide,
-    ArrowUpRight
+    ArrowUpRight,
+    Loader2
 } from "lucide-react";
 
 
@@ -21,7 +22,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Conversations } from "openai/resources/index.mjs";
 import { matchesGlob } from "path";
-import { JsonValue } from "@prisma/orm-postgres/target/codec-types";
 
 type Document = {
     id: number;
@@ -80,10 +80,19 @@ type Financial = {
     description: string;
 }
 
-type KeyFacts= {
+type KeyFacts = {
     fact: string;
     category: string;
 }
+
+type JsonValue =
+    string |
+    boolean |
+    number |
+    null |
+    JsonValue[] |
+    { [key: string]: JsonValue }
+
 
 type ExtractionFields = {
     document_type: string | null;
@@ -126,6 +135,9 @@ export default function DocumentWorkspace() {
     const [summary, setSummary] = useState<YourSummaryType | null>(null);
     const messagesEndRef = useRef<HTMLDivElement>(null)
 
+    const [extraction, setExtraction] = useState<ExtractionFields | null>(null)
+    const [isExtracting, setIsExtracting] = useState(false);
+    const [extractionError, setExtractionError] = useState("")
 
     const TEST_USER_ID = 9;
 
@@ -187,9 +199,37 @@ export default function DocumentWorkspace() {
 
     async function handleExtract() {
         try {
+            setIsExtracting(true);
+            setExtractionError("");
+            setError("");
+            if (!document) {
+                throw new Error("Document unavailable")
+            }
+            const response = await fetch("/api/documents/extract", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    documentId: document.id
+                })
+            })
+            if (!response.ok) {
+                throw new Error("Cannot fetch Extraction")
+            }
+            const data: ExtractionFields = await response.json();
+
+            setExtraction(data)
 
         } catch (error) {
-
+            console.error(error);
+            setExtractionError(
+                error instanceof Error
+                    ? error.message
+                    : "Something Went wrong"
+            )
+        } finally {
+            setIsExtracting(false)
         }
     }
 
@@ -893,15 +933,30 @@ export default function DocumentWorkspace() {
                                         </p>
                                     </div>
 
-                                    <Button className="bg-indigo-600 hover:bg-indigo-700">
-                                        <Sparkles size={16} className="mr-2" />
-                                        Extract Information
+                                    <Button
+                                        onClick={handleExtract}
+                                        disabled={isExtracting}
+                                        className="bg-indigo-600 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                    >
+                                        {/* <Sparkles size={16} className="mr-2" /> */}
+                                        {isExtracting ? (
+                                            <Loader2 size={16} className="mr-2 animate-spin" />
+                                        ) : (
+                                            <Sparkles size={16} className="mr-2" />
+                                        )}
                                     </Button>
                                 </div>
 
                                 {/* EXTRACTION RESULTS */}
-
                                 <div className="space-y-5">
+
+                                    {/* EXTRACTION ERROR */}
+
+                                    {extractionError && (
+                                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+                                            {extractionError}
+                                        </div>
+                                    )}
 
                                     {/* DOCUMENT OVERVIEW */}
 
@@ -911,15 +966,36 @@ export default function DocumentWorkspace() {
                                                 Document Overview
                                             </h3>
 
-                                            <p className="text-sm text-slate-500">
-                                                Your extracted document description will appear here.
-                                            </p>
+                                            {isExtracting ? (
+                                                <p className="text-sm text-slate-500">
+                                                    Analyzing document...
+                                                </p>
+                                            ) : extraction ? (
+                                                <>
+                                                    <div className="mb-3">
+                                                        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700">
+                                                            {extraction.document_type || "Unknown document type"}
+                                                        </span>
+                                                    </div>
+
+                                                    <p className="text-sm leading-relaxed text-slate-600">
+                                                        {extraction.document_description || "No description available."}
+                                                    </p>
+                                                </>
+                                            ) : (
+                                                <p className="text-sm text-slate-500">
+                                                    Your extracted document description will appear here.
+                                                </p>
+                                            )}
                                         </CardContent>
                                     </Card>
+
 
                                     {/* PEOPLE AND ORGANIZATIONS */}
 
                                     <div className="grid gap-5 md:grid-cols-2">
+
+                                        {/* PEOPLE */}
 
                                         <Card>
                                             <CardContent className="p-5">
@@ -927,11 +1003,43 @@ export default function DocumentWorkspace() {
                                                     People
                                                 </h3>
 
-                                                <p className="text-sm text-slate-500">
-                                                    Extracted people and their roles will appear here.
-                                                </p>
+                                                {isExtracting ? (
+                                                    <p className="text-sm text-slate-500">
+                                                        Extracting people...
+                                                    </p>
+                                                ) : extraction && extraction.people.length > 0 ? (
+                                                    <div className="space-y-4">
+                                                        {extraction.people.map((person, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                            >
+                                                                <h4 className="font-semibold text-slate-800">
+                                                                    {person.name}
+                                                                </h4>
+
+                                                                <p className="text-sm text-indigo-600">
+                                                                    {person.role}
+                                                                </p>
+
+                                                                <p className="mt-2 text-sm text-slate-500">
+                                                                    {person.details}
+                                                                </p>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-sm text-slate-500">
+                                                        {extraction
+                                                            ? "No people found in this document."
+                                                            : "Extracted people and their roles will appear here."}
+                                                    </p>
+                                                )}
                                             </CardContent>
                                         </Card>
+
+
+                                        {/* ORGANIZATIONS */}
 
                                         <Card>
                                             <CardContent className="p-5">
@@ -939,13 +1047,43 @@ export default function DocumentWorkspace() {
                                                     Organizations
                                                 </h3>
 
-                                                <p className="text-sm text-slate-500">
-                                                    Identified organizations will appear here.
-                                                </p>
+                                                {isExtracting ? (
+                                                    <p className="text-sm text-slate-500">
+                                                        Extracting organizations...
+                                                    </p>
+                                                ) : extraction && extraction.organizations.length > 0 ? (
+                                                    <div className="space-y-4">
+                                                        {extraction.organizations.map((organization, index) => (
+                                                            <div
+                                                                key={index}
+                                                                className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                            >
+                                                                <h4 className="font-semibold text-slate-800">
+                                                                    {organization.name}
+                                                                </h4>
+
+                                                                <p className="text-sm text-indigo-600">
+                                                                    {organization.type}
+                                                                </p>
+
+                                                                <p className="mt-2 text-sm text-slate-500">
+                                                                    {organization.details}
+                                                                </p>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                ) : (
+                                                    <p className="text-sm text-slate-500">
+                                                        {extraction
+                                                            ? "No organizations found in this document."
+                                                            : "Identified organizations will appear here."}
+                                                    </p>
+                                                )}
                                             </CardContent>
                                         </Card>
 
                                     </div>
+
 
                                     {/* IMPORTANT DATES */}
 
@@ -955,11 +1093,41 @@ export default function DocumentWorkspace() {
                                                 Important Dates
                                             </h3>
 
-                                            <p className="text-sm text-slate-500">
-                                                Important dates found in the document will appear here.
-                                            </p>
+                                            {isExtracting ? (
+                                                <p className="text-sm text-slate-500">
+                                                    Extracting important dates...
+                                                </p>
+                                            ) : extraction && extraction.important_dates.length > 0 ? (
+                                                <div className="space-y-4">
+                                                    {extraction.important_dates.map((time, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                        >
+                                                            <h4 className="font-semibold text-slate-800">
+                                                                {time.date}
+                                                            </h4>
+
+                                                            <p className="text-sm text-indigo-600">
+                                                                {time.event}
+                                                            </p>
+
+                                                            <p className="mt-2 text-sm text-slate-500">
+                                                                {time.description}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm text-slate-500">
+                                                    {extraction
+                                                        ? "No important dates found in this document."
+                                                        : "Important dates found in the document will appear here."}
+                                                </p>
+                                            )}
                                         </CardContent>
                                     </Card>
+
 
                                     {/* FINANCIAL INFORMATION */}
 
@@ -969,11 +1137,43 @@ export default function DocumentWorkspace() {
                                                 Financial Information
                                             </h3>
 
-                                            <p className="text-sm text-slate-500">
-                                                Extracted amounts and financial details will appear here.
-                                            </p>
+                                            {isExtracting ? (
+                                                <p className="text-sm text-slate-500">
+                                                    Extracting financial information...
+                                                </p>
+                                            ) : extraction && extraction.financial_information.length > 0 ? (
+                                                <div className="grid gap-4 sm:grid-cols-2">
+                                                    {extraction.financial_information.map((financial, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                        >
+                                                            <h4 className="font-semibold text-slate-800">
+                                                                {financial.type}
+                                                            </h4>
+
+                                                            <p className="mt-2 text-xl font-bold text-indigo-700">
+                                                                {financial.currency
+                                                                    ? `${financial.currency} ${financial.amount}`
+                                                                    : financial.amount}
+                                                            </p>
+
+                                                            <p className="mt-2 text-sm text-slate-500">
+                                                                {financial.description}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm text-slate-500">
+                                                    {extraction
+                                                        ? "No financial information found in this document."
+                                                        : "Extracted amounts and financial details will appear here."}
+                                                </p>
+                                            )}
                                         </CardContent>
                                     </Card>
+
 
                                     {/* KEY FACTS */}
 
@@ -983,11 +1183,37 @@ export default function DocumentWorkspace() {
                                                 Key Facts
                                             </h3>
 
-                                            <p className="text-sm text-slate-500">
-                                                Important facts and findings will appear here.
-                                            </p>
+                                            {isExtracting ? (
+                                                <p className="text-sm text-slate-500">
+                                                    Extracting key facts...
+                                                </p>
+                                            ) : extraction && extraction.key_facts.length > 0 ? (
+                                                <div className="space-y-3">
+                                                    {extraction.key_facts.map((item, index) => (
+                                                        <div
+                                                            key={index}
+                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                        >
+                                                            <span className="mb-2 inline-block rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700">
+                                                                {item.category}
+                                                            </span>
+
+                                                            <p className="text-sm leading-relaxed text-slate-700">
+                                                                {item.fact}
+                                                            </p>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            ) : (
+                                                <p className="text-sm text-slate-500">
+                                                    {extraction
+                                                        ? "No key facts found in this document."
+                                                        : "Important facts and findings will appear here."}
+                                                </p>
+                                            )}
                                         </CardContent>
                                     </Card>
+
 
                                     {/* DOCUMENT SPECIFIC INFORMATION */}
 
@@ -997,9 +1223,26 @@ export default function DocumentWorkspace() {
                                                 Document-Specific Information
                                             </h3>
 
-                                            <p className="text-sm text-slate-500">
-                                                Additional information relevant to this document type will appear here.
-                                            </p>
+                                            {isExtracting ? (
+                                                <p className="text-sm text-slate-500">
+                                                    Extracting document-specific information...
+                                                </p>
+                                            ) : extraction &&
+                                                Object.keys(extraction.document_specific_information).length > 0 ? (
+                                                <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                                                    {JSON.stringify(
+                                                        extraction.document_specific_information,
+                                                        null,
+                                                        2
+                                                    )}
+                                                </pre>
+                                            ) : (
+                                                <p className="text-sm text-slate-500">
+                                                    {extraction
+                                                        ? "No additional document-specific information found."
+                                                        : "Additional information relevant to this document type will appear here."}
+                                                </p>
+                                            )}
                                         </CardContent>
                                     </Card>
 
