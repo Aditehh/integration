@@ -1229,7 +1229,7 @@ export default function DocumentWorkspace() {
                                                 </p>
                                             ) : extraction &&
                                                 Object.keys(extraction.document_specific_information).length > 0 ? (
-                                                <pre className="overflow-x-auto whitespace-pre-wrap break-words rounded-lg border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
+                                                <pre className="overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
                                                     {JSON.stringify(
                                                         extraction.document_specific_information,
                                                         null,
