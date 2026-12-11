@@ -184,13 +184,23 @@ E. JSON Structure Requirements
 
 Store all additional document-specific information inside the "document_specific_information" object.
 Use descriptive and meaningful JSON keys.
-Use strings for extracted text values.
+Use strings for original factual text values.
+Use bilingual objects for descriptive text values when bilingual output is required.
 Use numbers and booleans only when their original meaning and data type are unambiguous and appropriate.
 Use arrays for multiple related records.
 Use nested objects for logically grouped information.
 Use null for missing individual values when a field is required by the chosen structure.
 Use an empty object {} when no meaningful additional document-specific information is available.
 Do not include explanations, assumptions, or unrelated information.
+For Nepali documents:
+- Descriptive text values inside document_specific_information must use bilingual objects containing "ne" and "en".
+- Original identifiers, names, dates, amounts, measurements, and other factual values must preserve their original representation.
+- Do not translate raw values simply to make them bilingual.
+
+For English documents:
+- Keep descriptive text values in English.
+- Preserve original factual values.
+
 
 F. Final Objective
 
@@ -224,66 +234,227 @@ BILINGUAL OUTPUT RULES:
 5. Never invent information when translating or extracting.
 
 6. JSON property names must always remain in English.
+7. Bilingual JSON formatting:
+
+For every bilingual descriptive field, use an object containing exactly two keys:
+   - "ne": Nepali text
+   - "en": English text
+
+For Nepali documents, populate both values.
+For English documents, populate "en" and set "ne" to null.
+
+If the original document does not contain enough information for a field, use null for both values.
+
+Never return a plain string for a field that requires a bilingual object.
 
 
 
 The "document_specific_information" object must be dynamically generated according to the actual contents and purpose of the document.
 Required JSON Structure
 
-{ "document_type": null, "document_description": null, "people": [ { "name": "", "role": "", "details": "" } ], "organizations": [ { "name": "", "type": "", "details": "" } ], "important_dates": [ { "date": "", "event": "", "description": "" } ], "financial_information": [ { "amount": "", "currency": "", "type": "", "description": "" } ], "key_facts": [ { "fact": "", "category": "" } ], "document_specific_information": {} }`
+{
+  "document_type": null,
+  "document_description": {
+    "ne": null,
+    "en": null
+  },
+  "people": [
+    {
+      "name": "",
+      "role": {
+        "ne": null,
+        "en": null
+      },
+      "details": {
+        "ne": null,
+        "en": null
+      }
+    }
+  ],
+  "organizations": [
+    {
+      "name": "",
+      "type": {
+        "ne": null,
+        "en": null
+      },
+      "details": {
+        "ne": null,
+        "en": null
+      }
+    }
+  ],
+  "important_dates": [
+    {
+      "date": "",
+      "event": {
+        "ne": null,
+        "en": null
+      },
+      "description": {
+        "ne": null,
+        "en": null
+      }
+    }
+  ],
+  "financial_information": [
+    {
+      "amount": "",
+      "currency": null,
+      "type": {
+        "ne": null,
+        "en": null
+      },
+      "description": {
+        "ne": null,
+        "en": null
+      }
+    }
+  ],
+  "key_facts": [
+    {
+      "fact": {
+        "ne": null,
+        "en": null
+      },
+      "category": {
+        "ne": null,
+        "en": null
+      }
+    }
+  ],
+  "document_specific_information": {}
+}
 
+ `
 export async function POST(request: Request) {
+    try {
+        // 1. Initialize OpenRouter client
+        const openai = new OpenAI({
+            apiKey: process.env.OPENROUTER_API_KEY,
+            baseURL: "https://openrouter.ai/api/v1",
+        });
 
-    const openai = new OpenAI({ //creating instance of the openai class 
-        apiKey: process.env.OPENROUTER_API_KEY,
-        baseURL: "https://openrouter.ai/api/v1",
-    })
+        // 2. Read and validate request body
+        const body = await request.json();
+        const documentId = Number(body?.documentId);
 
-
-    const body = await request.json();
-
-    const documentId = body.documentId;
-
-    const document = await db.orm.public.Document.where({
-        id: documentId
-    }).first()
-
-    if (!document) {
-        return Response.json(
-            { error: "No document available" },
-            { status: 404 }
-        )
-    }
-
-
-    const response = await openai.chat.completions.create({
-        model: "openrouter/free",
-        messages: [
-            {
-                role: "system",
-                content: SYSTEM_PROMPT
-            },
-            {
-                role: "user",
-                content: document.content
-            }
-        ],
-        response_format: {
-            type: "json_object"
+        if (!Number.isInteger(documentId) || documentId <= 0) {
+            return Response.json(
+                { error: "Invalid document ID" },
+                { status: 400 }
+            );
         }
-    })
 
-    const extractedData = response.choices[0].message.content; //this content is a json string
+        // 3. Fetch document from database
+        const document = await db.orm.public.Document
+            .where({ id: documentId })
+            .first();
 
-    if(!extractedData) {
+        if (!document) {
+            return Response.json(
+                { error: "Document not found" },
+                { status: 404 }
+            );
+        }
+
+        // 4. Send document content to OpenRouter
+        let response;
+
+        try {
+            response = await openai.chat.completions.create({
+                model: "openrouter/free",
+                messages: [
+                    {
+                        role: "system",
+                        content: SYSTEM_PROMPT,
+                    },
+                    {
+                        role: "user",
+                        content: document.content,
+                    },
+                ],
+                response_format: {
+                    type: "json_object",
+                },
+            });
+
+        } catch (error) {
+            console.error("OpenRouter API Error:", error);
+
+            const status =
+                error &&
+                    typeof error === "object" &&
+                    "status" in error
+                    ? Number(error.status)
+                    : null;
+
+            if (status === 429) {
+                return Response.json(
+                    { error: "AI service rate limit exceeded. Please try again later." },
+                    { status: 429 }
+                );
+            }
+
+            return Response.json(
+                { error: "Failed to process document with AI." },
+                { status: 502 }
+            );
+        }
+
+        // 5. Get the AI response
+        const extractedData = response.choices[0]?.message?.content;
+
+        if (!extractedData || !extractedData.trim()) {
+            return Response.json(
+                { error: "AI returned an empty response." },
+                { status: 502 }
+            );
+        }
+
+        // 6. Convert JSON string into a JavaScript object
+        let parsedData;
+
+        try {
+            parsedData = JSON.parse(extractedData);
+
+        } catch (error) {
+            console.error("JSON Parsing Error:", error);
+
+            return Response.json(
+                { error: "AI returned invalid JSON." },
+                { status: 502 }
+            );
+        }
+
+        // 7. Make sure the response is a JSON object
+        if (
+            typeof parsedData !== "object" ||
+            parsedData === null ||
+            Array.isArray(parsedData)
+        ) {
+            return Response.json(
+                { error: "AI returned an unexpected response format." },
+                { status: 502 }
+            );
+        }
+
+        // 8. Return extracted information
+        return Response.json(parsedData);
+
+    } catch (error) {
+        console.error("Document Extraction Error:", error);
+
+        if (error instanceof SyntaxError) {
+            return Response.json(
+                { error: "Invalid request body." },
+                { status: 400 }
+            );
+        }
+
         return Response.json(
-            {error: "no data extracted"},
-            {status: 404}
-        )
+            { error: "Something went wrong while extracting document information." },
+            { status: 500 }
+        );
     }
-
-    const parsedData = JSON.parse(extractedData);
-
-    return Response.json(parsedData)
-
 }

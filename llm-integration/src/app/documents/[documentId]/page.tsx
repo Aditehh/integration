@@ -2,6 +2,8 @@
 import { useEffect, useState, useRef } from "react"
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import Link from "next/link";
+import type { ExtractionFields } from "@/types/extraction";
+
 
 import {
     ArrowLeft,
@@ -37,6 +39,8 @@ type Conversation = {
     userId: number;
 }
 
+
+
 type Tab = "chat" | "summarize" | "extract";
 
 type Message = {
@@ -53,58 +57,6 @@ type SummaryLength = "short" | "medium" | "detailed"
 type YourSummaryType = {
     executive_summary: string;
 
-}
-
-type Person = {
-    name: string;
-    role: string;
-    details: string;
-}
-
-type Organization = {
-    name: string;
-    type: string;
-    details: string;
-}
-
-type Important_Date = {
-    date: string;
-    event: string;
-    description: string;
-}
-
-type Financial = {
-    amount: string;
-    currency: string;
-    type: string;
-    description: string;
-}
-
-type KeyFacts = {
-    fact: string;
-    category: string;
-}
-
-type JsonValue =
-    string |
-    boolean |
-    number |
-    null |
-    JsonValue[] |
-    { [key: string]: JsonValue }
-
-
-type ExtractionFields = {
-    document_type: string | null;
-    document_description: string | null;
-    people: Person[];
-    organizations: Organization[];
-    important_dates: Important_Date[];
-    financial_information: Financial[];
-    key_facts: KeyFacts[];
-    document_specific_information: {
-        [key: string]: JsonValue;
-    };
 }
 
 
@@ -979,7 +931,8 @@ export default function DocumentWorkspace() {
                                                     </div>
 
                                                     <p className="text-sm leading-relaxed text-slate-600">
-                                                        {extraction.document_description || "No description available."}
+                                                        {extraction.document_description.en || "No description available."}
+                                                        {extraction.document_description.ne || "No description available."}
                                                     </p>
                                                 </>
                                             ) : (
@@ -1019,11 +972,14 @@ export default function DocumentWorkspace() {
                                                                 </h4>
 
                                                                 <p className="text-sm text-indigo-600">
-                                                                    {person.role}
+                                                                    {person.name}
                                                                 </p>
 
                                                                 <p className="mt-2 text-sm text-slate-500">
-                                                                    {person.details}
+                                                                    <div>
+                                                                        <h3>{person.details.en}</h3>
+                                                                        <h3>{person.details.ne}</h3>
+                                                                    </div>
                                                                 </p>
                                                             </div>
                                                         ))}
@@ -1063,11 +1019,14 @@ export default function DocumentWorkspace() {
                                                                 </h4>
 
                                                                 <p className="text-sm text-indigo-600">
-                                                                    {organization.type}
+                                                                    <h3>{organization.details.en}</h3>
+                                                                    <h3>{organization.details.ne}</h3>
+
                                                                 </p>
 
                                                                 <p className="mt-2 text-sm text-slate-500">
-                                                                    {organization.details}
+                                                                    <h3>{organization.type.en}</h3>
+                                                                    <h3>{organization.type.ne}</h3>
                                                                 </p>
                                                             </div>
                                                         ))}
@@ -1109,11 +1068,13 @@ export default function DocumentWorkspace() {
                                                             </h4>
 
                                                             <p className="text-sm text-indigo-600">
-                                                                {time.event}
+                                                                {time.event.en}
+                                                                {time.event.ne}
                                                             </p>
 
                                                             <p className="mt-2 text-sm text-slate-500">
-                                                                {time.description}
+                                                                {time.description.en}
+                                                                {time.description.ne}
                                                             </p>
                                                         </div>
                                                     ))}
@@ -1149,7 +1110,7 @@ export default function DocumentWorkspace() {
                                                             className="rounded-lg border border-slate-100 bg-slate-50 p-4"
                                                         >
                                                             <h4 className="font-semibold text-slate-800">
-                                                                {financial.type}
+                                                                {financial.type.en}, {financial.type.ne}
                                                             </h4>
 
                                                             <p className="mt-2 text-xl font-bold text-indigo-700">
@@ -1159,7 +1120,9 @@ export default function DocumentWorkspace() {
                                                             </p>
 
                                                             <p className="mt-2 text-sm text-slate-500">
-                                                                {financial.description}
+                                                                {financial.description.en}
+                                                                {financial.description.ne}
+
                                                             </p>
                                                         </div>
                                                     ))}
@@ -1195,12 +1158,14 @@ export default function DocumentWorkspace() {
                                                             className="rounded-lg border border-slate-100 bg-slate-50 p-4"
                                                         >
                                                             <span className="mb-2 inline-block rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700">
-                                                                {item.category}
+                                                                {item.category.en}
+                                                                {item.category.ne}
                                                             </span>
 
                                                             <p className="text-sm leading-relaxed text-slate-700">
-                                                                {item.fact}
                                                             </p>
+                                                            {item.fact.en}
+                                                            {item.fact.ne}
                                                         </div>
                                                     ))}
                                                 </div>
