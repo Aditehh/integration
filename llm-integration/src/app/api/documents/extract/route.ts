@@ -198,6 +198,35 @@ The goal is to create a flexible document extraction system that can process unf
 
 Always prioritize document relevance, accuracy, completeness, and consistency.
 
+BILINGUAL OUTPUT RULES:
+
+1. Determine whether the document is written in Nepali or English.
+
+2. If the document is in Nepali:
+   - All descriptive text fields must contain both Nepali and English.
+   - Nepali text must use natural, grammatically correct Devanagari.
+   - English text must be a faithful translation of the Nepali text.
+
+3. If the document is in English:
+   - Keep descriptive text in English.
+   - Do not generate unnecessary Nepali translations.
+
+4. Never translate or alter:
+   - People's names
+   - Organization names
+   - Dates
+   - Financial amounts
+   - PAN numbers
+   - Invoice numbers
+   - Account numbers
+   - Other official identifiers
+
+5. Never invent information when translating or extracting.
+
+6. JSON property names must always remain in English.
+
+
+
 The "document_specific_information" object must be dynamically generated according to the actual contents and purpose of the document.
 Required JSON Structure
 
