@@ -5,7 +5,7 @@ model User {
   email String @unique
   username String?
   createdAt TimestamptzString @default(now())
-  updatedAt temporal.updatedAtString()
+  updatedAt temporal.updatedAtString() 
 
   documents Document[]
   conversations Conversation[]
