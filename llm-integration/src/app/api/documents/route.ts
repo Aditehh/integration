@@ -6,9 +6,9 @@ import { PDFParse } from "pdf-parse";
 export async function GET(request: Request) {
     try {
         const { searchParams } = new URL(request.url);
-        const userId = Number(searchParams.get("userId"));
+        const userId = String(searchParams.get("userId"));
 
-        if (!Number.isInteger(userId) || userId <= 0) {
+        if (!String(userId) || userId.length <= 0) {
             return Response.json(
                 { error: "Invalid userId" },
                 { status: 400 }
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     const document = await db.orm.public.Document.create({
         name: file.name,
         content: result.text,
-        userId: Number(userId)
+        userId: String(userId)
     })
     return Response.json(document)
 }
