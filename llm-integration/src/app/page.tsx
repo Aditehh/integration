@@ -122,6 +122,7 @@ export default function DashboardPage() {
       if (!response.ok) {
         throw new Error("Failed to fetch documents")
       }
+      
 
       const data = await response.json();
       setDocuments(data);
@@ -371,7 +372,7 @@ export default function DashboardPage() {
 
             <div>
               <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                Welcome back, Aditya 👋
+                Welcome back
               </h1>
 
               <p className="mt-2 text-sm text-slate-500 md:text-base">

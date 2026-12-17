@@ -295,14 +295,18 @@ export default function DocumentWorkspace() {
                 setError("");
 
                 const response = await fetch(
-                    `/api/documents?userId=${TEST_USER_ID}`
+                    `/api/documents?userId=${TEST_USER_ID}`//here
                 );
-
+                console.log("response is ",response)
                 if (!response.ok) {
                     throw new Error("Failed to Fetch documents")
                 }
 
                 const documents: Document[] = await response.json(); //vvimp line
+
+                // if(documents.length <=0) {
+                //     throw new Error("No docuements found")
+                // }
 
                 const selectedDocument = documents.find( //these also vvimp
                     (doc) => doc.id === Number(documentId)

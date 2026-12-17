@@ -1,4 +1,9 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
+
 import {
     FileText,
     Mail,
@@ -6,15 +11,77 @@ import {
     User,
     ArrowRight,
     Sparkles,
-    Eye,
     ShieldCheck,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SignupPage() {
+    const router = useRouter();
+    const supabase = createClient();
+
+    const [username, setUsername] = useState("");
+    const [email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
+
+    const [error, setError] = useState("");
+    const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(false);
+
+    async function handleSignup(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault(); //no reload when form is submitted type shi
+
+        setError("");
+        setMessage("");
+
+        if (password !== confirmPassword) {
+            setError("Passwords do not match.");
+            return;
+        }
+
+        if (password.length < 6) {
+            setError("Password must be at least 6 characters.");
+            return;
+        }
+
+        setLoading(true);
+
+        try {
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: {
+                    data: {
+                        username,
+                    },
+                },
+            });
+
+            if (error) {
+                setError(error.message);
+                return;
+            }
+
+            if (data.session) {
+                router.push("/");
+                router.refresh();
+            } else {
+                setMessage(
+                    "Account created! Please check your email to confirm your account."
+                );
+            }
+
+        } catch {
+            setError("Something went wrong. Please try again.");
+        } finally {
+            setLoading(false);
+        }
+    }
+
     return (
         <main className="min-h-screen bg-[#f8f9fc] flex">
 
@@ -105,7 +172,7 @@ export default function SignupPage() {
                         </p>
                     </div>
 
-                    <form className="space-y-5">
+                    <form onSubmit={handleSignup} className="space-y-5">
 
                         {/* Username */}
                         <div className="space-y-2">
@@ -116,6 +183,9 @@ export default function SignupPage() {
                             <div className="relative">
                                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    required
+                                    value={username}
+                                    onChange={(e) => setUsername(e.target.value)}
                                     placeholder="Choose a username"
                                     className="h-12 pl-11 bg-white border-slate-200"
                                 />
@@ -131,7 +201,10 @@ export default function SignupPage() {
                             <div className="relative">
                                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    required
                                     type="email"
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
                                     placeholder="you@example.com"
                                     className="h-12 pl-11 bg-white border-slate-200"
                                 />
@@ -147,11 +220,13 @@ export default function SignupPage() {
                             <div className="relative">
                                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    required
                                     type="password"
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
                                     placeholder="Create a password"
-                                    className="h-12 pl-11 pr-11 bg-white border-slate-200"
+                                    className="h-12 pl-11 bg-white border-slate-200"
                                 />
-                                <Eye className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                             </div>
                         </div>
 
@@ -164,7 +239,10 @@ export default function SignupPage() {
                             <div className="relative">
                                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    required
                                     type="password"
+                                    value={confirmPassword}
+                                    onChange={(e) => setConfirmPassword(e.target.value)}
                                     placeholder="Enter your password again"
                                     className="h-12 pl-11 bg-white border-slate-200"
                                 />
@@ -179,9 +257,27 @@ export default function SignupPage() {
                             </p>
                         </div>
 
-                        <Button className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
-                            Create account
-                            <ArrowRight size={17} className="ml-2" />
+                        {/* Error */}
+                        {error && (
+                            <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg p-3">
+                                {error}
+                            </p>
+                        )}
+
+                        {/* Success */}
+                        {message && (
+                            <p className="text-sm text-green-700 bg-green-50 border border-green-100 rounded-lg p-3">
+                                {message}
+                            </p>
+                        )}
+
+                        <Button
+                            type="submit"
+                            disabled={loading}
+                            className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-medium"
+                        >
+                            {loading ? "Creating account..." : "Create account"}
+                            {!loading && <ArrowRight size={17} className="ml-2" />}
                         </Button>
                     </form>
 

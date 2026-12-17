@@ -1,3 +1,4 @@
+"use client"
 import Link from "next/link";
 import {
     FileText,
@@ -8,11 +9,26 @@ import {
     Eye,
 } from "lucide-react";
 
+import { useState, useEffect } from "react";
+import { useRouter } from "next/router";
+
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { createServerClient } from "@supabase/ssr";
+import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
+
+    const router = useRouter();
+    const supabase = createClient();
+
+    const [Email, setEmail] = useState("");
+    const [password, setPassword] = useState("");
+    
+
+
     return (
         <main className="min-h-screen bg-[#f8f9fc] flex">
 
