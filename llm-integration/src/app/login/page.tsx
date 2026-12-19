@@ -27,7 +27,15 @@ export default function LoginPage() {
     const [Email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [rememberMe, setRememberMe] = useState(false)
-    
+
+    const [error, Error] = useState("");
+    const [message, setMessage] = useState("");
+    const [loading, setLoading] = useState(false);
+
+
+    async function handleLogin() {
+
+    }
 
 
     return (

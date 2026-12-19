@@ -58,6 +58,7 @@ export default function SignupPage() {
                     data: {
                         username,
                     },
+                    emailRedirectTo: `${window.location.origin}/auth/callback`,
                 },
             });
 
