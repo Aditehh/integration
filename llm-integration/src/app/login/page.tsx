@@ -21,11 +21,12 @@ import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
 
-    const router = useRouter();
+    // const router = useRouter();
     const supabase = createClient();
 
     const [Email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [rememberMe, setRememberMe] = useState(false)
     
 
 
