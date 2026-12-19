@@ -55,10 +55,8 @@ export default function SignupPage() {
                 email,
                 password,
                 options: {
-                    data: {
-                        username,
-                    },
-                    emailRedirectTo: `${window.location.origin}/auth/callback`,
+                    data: { username },
+                    // emailRedirectTo: `${window.location.origin}/auth/callback`,
                 },
             });
 

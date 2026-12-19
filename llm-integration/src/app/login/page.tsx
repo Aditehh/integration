@@ -8,9 +8,10 @@ import {
     Sparkles,
     Eye,
 } from "lucide-react";
+import { useRouter } from "next/navigation";
+
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/router";
 
 
 import { Button } from "@/components/ui/button";
@@ -18,23 +19,47 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@/lib/supabase/client";
+import { routerServerGlobal } from "next/dist/server/lib/router-utils/router-server-context";
 
 export default function LoginPage() {
 
-    // const router = useRouter();
+    const router = useRouter();
     const supabase = createClient();
 
-    const [Email, setEmail] = useState("");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [rememberMe, setRememberMe] = useState(false)
 
-    const [error, Error] = useState("");
+    const [error, setError] = useState("");
     const [message, setMessage] = useState("");
     const [loading, setLoading] = useState(false);
 
 
-    async function handleLogin() {
+    async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        setLoading(true);
+        setError("");
 
+        try {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+
+            if (error) {
+                setError(error.message)
+                return;
+            } else {
+                router.push("/");
+                router.refresh();
+            }
+
+
+        } catch {
+            setError("Something went wrong. Please try again.");
+        } finally {
+            setLoading(false);
+        }
     }
 
 
@@ -129,7 +154,7 @@ export default function LoginPage() {
                         </p>
                     </div>
 
-                    <form className="space-y-5">
+                    <form className="space-y-5" onSubmit={handleLogin}>
 
                         {/* Email */}
                         <div className="space-y-2">
@@ -140,6 +165,8 @@ export default function LoginPage() {
                             <div className="relative">
                                 <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    value={email}
+                                    onChange={(e) => setEmail(e.target.value)}
                                     type="email"
                                     placeholder="you@example.com"
                                     className="h-12 pl-11 bg-white border-slate-200"
@@ -148,9 +175,12 @@ export default function LoginPage() {
                         </div>
 
                         {/* Password */}
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between">
-                                <label className="text-sm font-medium text-slate-700">
+                        <div
+                            className="space-y-2">
+                            <div
+                                className="flex items-center justify-between">
+                                <label
+                                    className="text-sm font-medium text-slate-700">
                                     Password
                                 </label>
 
@@ -165,6 +195,8 @@ export default function LoginPage() {
                             <div className="relative">
                                 <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
                                 <Input
+                                    value={password}
+                                    onChange={(e) => setPassword(e.target.value)}
                                     type="password"
                                     placeholder="Enter your password"
                                     className="h-12 pl-11 pr-11 bg-white border-slate-200"
@@ -183,7 +215,9 @@ export default function LoginPage() {
                             </label>
                         </div>
 
-                        <Button className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
+                        <Button
+                            type="submit"
+                            className="w-full h-12 bg-indigo-600 hover:bg-indigo-700 text-white font-medium">
                             Sign in
                             <ArrowRight size={17} className="ml-2" />
                         </Button>

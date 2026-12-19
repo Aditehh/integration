@@ -67,7 +67,7 @@ type Document = {
     id: number;
     name: string;
     createdAt: string;
-    userId: string;
+    userId: number
 }
 
 const stats = [
@@ -287,7 +287,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
-                                Aditya Aryal
+                                mess
                             </p>
                             <p className="text-xs text-slate-500">
                                 Personal Workspace
