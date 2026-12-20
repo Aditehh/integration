@@ -32,6 +32,7 @@ export async function GET(request: Request) {
             .all();
 
         return Response.json(documents)
+        
     } catch (error) {
         console.error("Error fetching documents", error);
 
@@ -45,21 +46,21 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
 
-    const body = await request.formData();
-
-    const file = body.get("file")
-    // const userId = body.get("userId")
-
-    const supabase = await createClient();
-    const { data: { user }, error } = await supabase.auth.getUser();
-
-    if (error || !user) {
-        return Response.json(
-            { error: "Unauthorized" },
-            { status: 401 }
-        )
-    }
     try {
+        const body = await request.formData();
+
+        const file = body.get("file")
+        // const userId = body.get("userId")
+
+        const supabase = await createClient();
+        const { data: { user }, error } = await supabase.auth.getUser();
+
+        if (error || !user) {
+            return Response.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            )
+        }
 
         if (!(file instanceof File)) {
             return Response.json(
@@ -83,10 +84,10 @@ export async function POST(request: Request) {
         })
         return Response.json(document)
     } catch (error) {
-        console.error("Error fetching documents", error);
+        console.error("Error uploading documents", error);
 
         return Response.json(
-            { error: "Failed to fetch docuemnts" },
+            { error: "Failed to upload docuemnts" },
             { status: 500 }
         )
 
