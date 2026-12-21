@@ -1,5 +1,6 @@
 import { db } from "@/prisma/db";
 import OpenAI from "openai";
+import { createClient } from "@/lib/supabase/server";
 
 const SYSTEM_PROMPT = `You are an intelligent document summarization assistant.
 
@@ -367,7 +368,7 @@ The summarization process must remain flexible enough to handle unfamiliar docum
 
 
 const summaryInstructions = {
-    short: `
+  short: `
         Generate a concise summary that communicates the document's purpose
         and most essential information.
 
@@ -394,7 +395,7 @@ const summaryInstructions = {
         purpose and implications without reading the entire document.
     `,
 
-    medium: `
+  medium: `
         Generate a balanced and informative summary that covers the document's
         important information without reproducing every detail.
 
@@ -422,7 +423,7 @@ const summaryInstructions = {
         major contents without becoming unnecessarily lengthy.
     `,
 
-    detailed: `
+  detailed: `
         Generate a comprehensive and informative summary that captures
         all significant information contained in the document.
 
@@ -460,100 +461,120 @@ const summaryInstructions = {
 
 
 const openai = new OpenAI({ //creating instance of the openai class 
-    apiKey: process.env.OPENROUTER_API_KEY,
-    baseURL: "https://openrouter.ai/api/v1",
+  apiKey: process.env.OPENROUTER_API_KEY,
+  baseURL: "https://openrouter.ai/api/v1",
 })
 export async function POST(request: Request) {
-    try {
-        const body = await request.json();
-        const documentId = body.documentId;
+  try {
+    // 1. Authenticate the user
+    const supabase = await createClient();
 
-        const allowedLengths = ["short", "medium", "detailed"];
-        const summaryLength: unknown = body.summaryLength ?? "medium";
+    const { data: { user }, error } = await supabase.auth.getUser();
 
-        if (
-            typeof summaryLength !== "string" ||
-            !allowedLengths.includes(summaryLength)
-        ) {
-            return Response.json(
-                { error: "Invalid summary length." },
-                { status: 400 }
-            );
-        }
+    if (error || !user) {
+      return Response.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
-        // if (typeof documentId !== "string" || !documentId.trim()) {
-        //     return Response.json(
-        //         { error: "Not a valid document Id" },
-        //         { status: 400 }
-        //     );
-        // }
+    // 2. Parse request body
+    const body = await request.json();
 
-        if (!documentId) {
-            return Response.json(
-                { error: "Not a valid document Id" },
-                { status: 400 }
-            )
-        }
+    const documentId = body.documentId;
+    const allowedLengths = ["short", "medium", "detailed"];
+    const summaryLength: unknown = body.summaryLength ?? "medium";
 
-        const document = await db.orm.public.Document.where({
-            id: documentId,
-        }).first();
+    // 3. Validate documentId
+    if (
+      typeof documentId !== "number" ||
+      !Number.isInteger(documentId) ||
+      documentId <= 0
+    ) {
+      return Response.json(
+        { error: "Invalid documentId" },
+        { status: 400 }
+      );
+    }
 
-        if (!document) {
-            return Response.json(
-                { error: "No document attached" },
-                { status: 404 }
-            );
-        }
+    // 4. Validate summary length
+    if (
+      typeof summaryLength !== "string" ||
+      !allowedLengths.includes(summaryLength)
+    ) {
+      return Response.json(
+        { error: "Invalid summary length" },
+        { status: 400 }
+      );
+    }
 
-        const response = await openai.chat.completions.create({
-            model: "openrouter/free",
-            messages: [
-                {
-                    role: "system",
-                    content: `${SYSTEM_PROMPT}
+    // 5. Verify document ownership
+    const document = await db.orm.public.Document
+      .where({
+        id: documentId,
+        userId: user.id,
+      })
+      .first();
+
+    if (!document) {
+      return Response.json(
+        { error: "Document not found" },
+        { status: 404 }
+      );
+    }
+
+    // 6. Send document to LLM for summarization
+    const response = await openai.chat.completions.create({
+      model: "openrouter/free",
+      messages: [
+        {
+          role: "system",
+          content: `${SYSTEM_PROMPT}
 
                     SUMMARY LENGTH INSTRUCTIONS:
-                    ${summaryInstructions[summaryLength as keyof typeof summaryInstructions]}`,// it tells the llm how long does the summary needs to be 
-                },
-                {
-                    role: "user",
-                    content: document.content,
-                },
-            ],
-            response_format: {
-                type: "json_object",
-            },
-        });
+                    ${summaryInstructions[summaryLength as keyof typeof summaryInstructions]}`,
+        },
+        {
+          role: "user",
+          content: document.content,
+        },
+      ],
+      response_format: {
+        type: "json_object",
+      },
+    });
 
-        const summarizedData = response.choices[0]?.message?.content;
+    // 7. Extract AI response
+    const summarizedData = response.choices[0]?.message?.content;
 
-        if (!summarizedData) {
-            return Response.json(
-                { error: "No summarized data returned by AI." },
-                { status: 502 }
-            );
-        }
-
-        let parsedData;
-
-        try {
-            parsedData = JSON.parse(summarizedData);
-        } catch {
-            return Response.json(
-                { error: "The AI returned an invalid JSON response." },
-                { status: 502 }
-            );
-        }
-
-        return Response.json(parsedData);
-
-    } catch (error) {
-        console.error("Summarization error:", error);
-
-        return Response.json(
-            { error: "An unexpected error occurred during summarization." },
-            { status: 500 }
-        );
+    if (!summarizedData) {
+      return Response.json(
+        { error: "No summarized data returned by AI." },
+        { status: 502 }
+      );
     }
+
+    // 8. Parse AI-generated JSON
+    let parsedData;
+
+    try {
+      parsedData = JSON.parse(summarizedData);
+    } catch {
+      return Response.json(
+        { error: "The AI returned an invalid JSON response." },
+        { status: 502 }
+      );
+    }
+
+    // 9. Return summary
+    return Response.json(parsedData);
+
+  } catch (error) {
+    console.error("Summarization error:", error);
+
+    return Response.json(
+      { error: "An unexpected error occurred during summarization." },
+      { status: 500 }
+    );
+  }
 }

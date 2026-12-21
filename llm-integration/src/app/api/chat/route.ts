@@ -1,110 +1,109 @@
 import OpenAI from "openai";
 import { db } from "@/prisma/db";
+import { createClient } from "@/lib/supabase/server";
 
-const openai = new OpenAI({ //creating instance of the openai class 
+const openai = new OpenAI({
     apiKey: process.env.OPENROUTER_API_KEY,
     baseURL: "https://openrouter.ai/api/v1",
-})
+});
 
 export async function POST(request: Request) {
+    try {
+        console.log("1. Chat endpoint started");
 
-    console.log("1. chat endpoint started ")
-    const body = await request.json();
-    if (!body.conversationId) {
-        return Response.json(
-            { "error": "No conversationId" },
-            { "status": 400 }
-        )
-    }
+        // 1. Authenticate the user
+        const supabase = await createClient();
 
-    if (typeof body.conversationId !== "number") {
-        return Response.json(
-            { "error": "invalid id string its" },
-            { "status": 400 }
-        )
-    }
+        const { data: { user }, error } = await supabase.auth.getUser();
 
-    if (body.conversationId <= 0) {
-        return Response.json(
-            { "error": "invalid negative shit id" },
+        if (error || !user) {
+            return Response.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            );
+        }
 
-            { "status": 400 }
-        )
-    }
+        // 2. Parse and validate request body
+        const body = await request.json();
 
-    if (body.message.length === 0) {
-        return Response.json(
-            { "error": "empty message field" },
+        if (
+            typeof body.conversationId !== "number" ||
+            !Number.isInteger(body.conversationId) ||
+            body.conversationId <= 0
+        ) {
+            return Response.json(
+                { error: "Invalid conversationId" },
+                { status: 400 }
+            );
+        }
 
-            { "status": 400 }
-        )
-    }
+        if (
+            typeof body.message !== "string" ||
+            body.message.trim().length === 0
+        ) {
+            return Response.json(
+                { error: "Invalid or empty message" },
+                { status: 400 }
+            );
+        }
 
-    if (!body.message) {
-        return Response.json(
-            { "error": "no message field" },
+        console.log("2. Request validated");
 
-            { "status": 400 }
-        )
-    }
+        // 3. Fetch conversation belonging to authenticated user
+        const conversation = await db.orm.public.Conversation
+            .where({
+                id: body.conversationId,
+                userId: user.id,
+            })
+            .first();
 
+        if (!conversation) {
+            return Response.json(
+                { error: "Conversation not found" },
+                { status: 404 }
+            );
+        }
 
+        console.log("3. Conversation ownership verified");
 
+        // 4. Fetch associated document belonging to authenticated user
+        const document = await db.orm.public.Document
+            .where({
+                id: conversation.documentId,
+                userId: user.id,
+            })
+            .first();
 
-    console.log("2. request body parsed")
+        if (!document) {
+            return Response.json(
+                { error: "Document not found" },
+                { status: 404 }
+            );
+        }
 
-    console.log("3. fetching previous messages")
+        console.log("4. Document ownership verified");
 
+        // 5. Fetch previous messages
+        const prevMessages = await db.orm.public.Message
+            .where({ conversationId: conversation.id })
+            .all();
 
-    //extracts the prev messages that have the same conversationId and the current
-    const prevMessages = await db.orm.public.Message
-        .where({ conversationId: body.conversationId })
-        .all()
+        console.log("5. Previous messages fetched", prevMessages.length);
 
-    console.log("4. previous messages getched", prevMessages.length)
+        // 6. Save user's message
+        await db.orm.public.Message.create({
+            conversationId: conversation.id,
+            content: body.message.trim(),
+            role: "user",
+        });
 
-    console.log("5. fetching conversation")
-
-    const conversation = await db.orm.public.Conversation
-        .where({ id: body.conversationId })
-        .first();
-    if (!conversation) {
-        return Response.json(
-            { error: "Conversation not found" },
-            { status: 404 }
-        )
-    }
-
-
-    console.log("6. conversation fetched", !!conversation);
-
-    const document = await db.orm.public.Document
-        .where({ id: conversation?.documentId })
-        .first();
-    if (!document) {
-        return Response.json(
-            { error: "document not foundmf" },
-            { status: 404 }
-        )
-    }
-
-
-    //1. save the user's message
-    await db.orm.public.Message.create({
-        conversationId: body.conversationId,
-        content: body.message,
-        role: "user",
-    })
-
-
-
-    //2. send the user's message to the LLM
-    const response = await openai.chat.completions.create({
-        model: "openrouter/free",
-        messages: [
-            {
-                role: "system",
-                content: `
+        // 7. Send conversation to LLM
+        const response = await openai.chat.completions.create({
+            model: "openrouter/free",
+            messages: [
+                {
+                    role: "system",
+                    content: `
         You are an intelligent document assistant specializing in understanding and analyzing documents.
 
         DOCUMENT:
@@ -132,42 +131,38 @@ export async function POST(request: Request) {
         - Structure longer answers using appropriate paragraphs or bullet points.
         - Keep simple answers concise.
         - Prioritize accuracy over assumptions.
-    `
-            }
-            ,
-            ...prevMessages.map((message) => ({
-                role: message.role as "user" | "assistant",
-                content: message.content
-            })),
+    `,
+                },
+                ...prevMessages.map((message) => ({
+                    role: message.role as "user" | "assistant",
+                    content: message.content,
+                })),
+                {
+                    role: "user",
+                    content: body.message.trim(),
+                },
+            ],
+        });
 
-            {
-                role: "user",
+        // 8. Extract assistant's answer
+        const answer = response.choices[0].message.content;
 
-                content: body.message,
-            },
+        // 9. Save assistant's response
+        await db.orm.public.Message.create({
+            conversationId: conversation.id,
+            content: answer ?? "",
+            role: "assistant",
+        });
 
-        ]
-    });
+        // 10. Return answer
+        return Response.json({ answer });
 
+    } catch (error) {
+        console.error("Chat API error:", error);
 
-    //3. extract the assistant's answer
-    const answer = response.choices[0].message.content;
-
-
-
-    //4. save the assistant's response
-    await db.orm.public.Message.create({
-        conversationId: body.conversationId,
-        content: answer ?? "",
-        role: "assistant",
-    })
-
-
-    //5. send the answer back to the frontend
-    return Response.json({
-        answer,
-    })
+        return Response.json(
+            { error: "Failed to process chat request" },
+            { status: 500 }
+        );
+    }
 }
-
-
-
