@@ -21,12 +21,23 @@ export async function POST(request: Request) {
             })
             .all();
 
+        if (typeof body.documendId !== "number" ||
+            !Number.isInteger(body.documendId ||
+                body.documendId <= 0)
+        ) {
+            return Response.json(
+                { error: "Invalid documentId" },
+                { status: 400 }
+            )
+        }
+
         if (documents.length === 0) {
             return Response.json(
                 { error: "Document not found" },
                 { status: 404 }
             )
         }
+
         const conversation = await db.orm.public.Conversation.create({
             documentId: body.documentId,
             userId: user.id
