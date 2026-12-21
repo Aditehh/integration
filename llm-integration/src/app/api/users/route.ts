@@ -1,19 +1,40 @@
 import { db } from "@/prisma/db";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET() {
-    const users = await db.orm.public.User.all();
-    return Response.json(users);
-}
+    try {
+        // 1. Authenticate user
+        const supabase = await createClient();
 
-export async function POST(request: Request) {
-    const body = await request.json();
+        const { data: { user }, error } = await supabase.auth.getUser();
 
-    const user = await db.orm.public.User.create({
+        if (error || !user) {
+            return Response.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            );
+        }
 
-        email: body.email,
-        username: body.username
+        // 2. Fetch only the authenticated user's profile
+        const profile = await db.orm.public.User
+            .where({ id: user.id })
+            .first();
 
-    });
+        if (!profile) {
+            return Response.json(
+                { error: "User profile not found" },
+                { status: 404 }
+            );
+        }
 
-    return Response.json(user);
+        return Response.json(profile);
+
+    } catch (error) {
+        console.error("Error fetching user profile:", error);
+
+        return Response.json(
+            { error: "Failed to fetch user profile" },
+            { status: 500 }
+        );
+    }
 }
