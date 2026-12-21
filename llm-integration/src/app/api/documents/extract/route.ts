@@ -1,5 +1,6 @@
 import { db } from "@/prisma/db";
 import OpenAI from "openai";
+import { createClient } from "@/lib/supabase/server";
 
 const SYSTEM_PROMPT = `You are an intelligent document information extraction assistant.
 
@@ -328,133 +329,151 @@ Required JSON Structure
 
  `
 export async function POST(request: Request) {
+  try {
+    // 1. Authenticate the user
+    const supabase = await createClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+
+    if (error || !user) {
+      return Response.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      );
+    }
+
+    // 2. Initialize OpenRouter client
+    const openai = new OpenAI({
+      apiKey: process.env.OPENROUTER_API_KEY,
+      baseURL: "https://openrouter.ai/api/v1",
+    });
+
+    // 3. Read and validate request body
+    const body = await request.json();
+    const documentId = body?.documentId;
+
+    if (
+      typeof documentId !== "number" ||
+      !Number.isInteger(documentId) ||
+      documentId <= 0
+    ) {
+      return Response.json(
+        { error: "Invalid document ID" },
+        { status: 400 }
+      );
+    }
+
+    // 4. Fetch document and verify ownership
+    const document = await db.orm.public.Document
+      .where({
+        id: documentId,
+        userId: user.id,
+      })
+      .first();
+
+    if (!document) {
+      return Response.json(
+        { error: "Document not found" },
+        { status: 404 }
+      );
+    }
+
+    // 5. Send document content to OpenRouter
+    let response;
+
     try {
-        // 1. Initialize OpenRouter client
-        const openai = new OpenAI({
-            apiKey: process.env.OPENROUTER_API_KEY,
-            baseURL: "https://openrouter.ai/api/v1",
-        });
-
-        // 2. Read and validate request body
-        const body = await request.json();
-        const documentId = Number(body?.documentId);
-
-        if (!Number.isInteger(documentId) || documentId <= 0) {
-            return Response.json(
-                { error: "Invalid document ID" },
-                { status: 400 }
-            );
-        }
-
-        // 3. Fetch document from database
-        const document = await db.orm.public.Document
-            .where({ id: documentId })
-            .first();
-
-        if (!document) {
-            return Response.json(
-                { error: "Document not found" },
-                { status: 404 }
-            );
-        }
-
-        // 4. Send document content to OpenRouter
-        let response;
-
-        try {
-            response = await openai.chat.completions.create({
-                model: "openrouter/free",
-                messages: [
-                    {
-                        role: "system",
-                        content: SYSTEM_PROMPT,
-                    },
-                    {
-                        role: "user",
-                        content: document.content,
-                    },
-                ],
-                response_format: {
-                    type: "json_object",
-                },
-            });
-
-        } catch (error) {
-            console.error("OpenRouter API Error:", error);
-
-            const status =
-                error &&
-                    typeof error === "object" &&
-                    "status" in error
-                    ? Number(error.status)
-                    : null;
-
-            if (status === 429) {
-                return Response.json(
-                    { error: "AI service rate limit exceeded. Please try again later." },
-                    { status: 429 }
-                );
-            }
-
-            return Response.json(
-                { error: "Failed to process document with AI." },
-                { status: 502 }
-            );
-        }
-
-        // 5. Get the AI response
-        const extractedData = response.choices[0]?.message?.content;
-
-        if (!extractedData || !extractedData.trim()) {
-            return Response.json(
-                { error: "AI returned an empty response." },
-                { status: 502 }
-            );
-        }
-
-        // 6. Convert JSON string into a JavaScript object
-        let parsedData;
-
-        try {
-            parsedData = JSON.parse(extractedData);
-
-        } catch (error) {
-            console.error("JSON Parsing Error:", error);
-
-            return Response.json(
-                { error: "AI returned invalid JSON." },
-                { status: 502 }
-            );
-        }
-
-        // 7. Make sure the response is a JSON object
-        if (
-            typeof parsedData !== "object" ||
-            parsedData === null ||
-            Array.isArray(parsedData)
-        ) {
-            return Response.json(
-                { error: "AI returned an unexpected response format." },
-                { status: 502 }
-            );
-        }
-
-        // 8. Return extracted information
-        return Response.json(parsedData);
+      response = await openai.chat.completions.create({
+        model: "openrouter/free",
+        messages: [
+          {
+            role: "system",
+            content: SYSTEM_PROMPT,
+          },
+          {
+            role: "user",
+            content: document.content,
+          },
+        ],
+        response_format: {
+          type: "json_object",
+        },
+      });
 
     } catch (error) {
-        console.error("Document Extraction Error:", error);
+      console.error("OpenRouter API Error:", error);
 
-        if (error instanceof SyntaxError) {
-            return Response.json(
-                { error: "Invalid request body." },
-                { status: 400 }
-            );
-        }
+      const status =
+        error &&
+          typeof error === "object" &&
+          "status" in error
+          ? Number(error.status)
+          : null;
 
+      if (status === 429) {
         return Response.json(
-            { error: "Something went wrong while extracting document information." },
-            { status: 500 }
+          { error: "AI service rate limit exceeded. Please try again later." },
+          { status: 429 }
         );
+      }
+
+      return Response.json(
+        { error: "Failed to process document with AI." },
+        { status: 502 }
+      );
     }
+
+    // 6. Get the AI response
+    const extractedData = response.choices[0]?.message?.content;
+
+    if (!extractedData || !extractedData.trim()) {
+      return Response.json(
+        { error: "AI returned an empty response." },
+        { status: 502 }
+      );
+    }
+
+    // 7. Convert JSON string into a JavaScript object
+    let parsedData;
+
+    try {
+      parsedData = JSON.parse(extractedData);
+
+    } catch (error) {
+      console.error("JSON Parsing Error:", error);
+
+      return Response.json(
+        { error: "AI returned invalid JSON." },
+        { status: 502 }
+      );
+    }
+
+    // 8. Validate response format
+    if (
+      typeof parsedData !== "object" ||
+      parsedData === null ||
+      Array.isArray(parsedData)
+    ) {
+      return Response.json(
+        { error: "AI returned an unexpected response format." },
+        { status: 502 }
+      );
+    }
+
+    // 9. Return extracted information
+    return Response.json(parsedData);
+
+  } catch (error) {
+    console.error("Document Extraction Error:", error);
+
+    if (error instanceof SyntaxError) {
+      return Response.json(
+        { error: "Invalid request body." },
+        { status: 400 }
+      );
+    }
+
+    return Response.json(
+      { error: "Something went wrong while extracting document information." },
+      { status: 500 }
+    );
+  }
 }
