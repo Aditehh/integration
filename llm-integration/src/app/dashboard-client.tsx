@@ -39,6 +39,7 @@ import { useRouter } from "next/navigation";
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
@@ -273,6 +274,10 @@ export default function DashboardClient({
         }
     }
 
+    const filteredDocuments = documents.filter((document) =>
+        document.name.toLowerCase().includes(searchQuery.trim().toLowerCase())
+    );
+
     return (
         <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
 
@@ -383,23 +388,35 @@ export default function DashboardClient({
 
                             <DropdownMenuContent align="end" className="w-60">
 
-                                <DropdownMenuLabel>
-                                    <p>{username}</p>
-                                    <p className="text-xs font-normal text-muted-foreground">
-                                        {email}
-                                    </p>
-                                </DropdownMenuLabel>
+                                <DropdownMenuGroup>
+                                    <DropdownMenuLabel>
+                                        <p>{username}</p>
+                                        <p className="text-xs font-normal text-muted-foreground">
+                                            {email}
+                                        </p>
+                                    </DropdownMenuLabel>
+                                </DropdownMenuGroup>
 
                                 <DropdownMenuSeparator />
 
-                                <DropdownMenuItem onSelect={() => router.push("/profile")}>
-                                    <UserRound className="mr-2 h-4 w-4" />
-                                    View Profile
+                                <DropdownMenuItem>
+                                    <Link
+                                        href="/profile"
+                                        className="flex cursor-pointer items-center rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-slate-100"
+                                    >
+                                        <UserRound className="mr-2 h-4 w-4" />
+                                        View Profile
+                                    </Link>
                                 </DropdownMenuItem>
 
-                                <DropdownMenuItem onSelect={() => router.push("/settings")}>
-                                    <Settings className="mr-2 h-4 w-4" />
-                                    Settings
+                                <DropdownMenuItem>
+                                    <Link
+                                        href="/settings"
+                                        className="flex cursor-pointer items-center rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-slate-100"
+                                    >
+                                        <Settings className="mr-2 h-4 w-4" />
+                                        Settings
+                                    </Link>
                                 </DropdownMenuItem>
 
                                 <DropdownMenuSeparator />
@@ -437,6 +454,7 @@ export default function DashboardClient({
                         </div>
 
                         <div>
+
                             <p className="text-sm text-slate-500">
                                 Workspace
                             </p>
@@ -482,23 +500,35 @@ export default function DashboardClient({
                             </DropdownMenuTrigger>
 
                             <DropdownMenuContent align="end" className="w-60">
-                                <DropdownMenuLabel>
-                                    <p>{username}</p>
-                                    <p className="text-xs font-normal text-muted-foreground">
-                                        {email}
-                                    </p>
-                                </DropdownMenuLabel>
+                                <DropdownMenuGroup>
+                                    <DropdownMenuLabel>
+                                        <p>{username}</p>
+                                        <p className="text-xs font-normal text-muted-foreground">
+                                            {email}
+                                        </p>
+                                    </DropdownMenuLabel>
+                                </DropdownMenuGroup>
 
                                 <DropdownMenuSeparator />
 
-                                <DropdownMenuItem onSelect={() => router.push("/profile")}>
-                                    <UserRound className="mr-2 h-4 w-4" />
-                                    View Profile
+                                <DropdownMenuItem >
+                                    <Link
+                                        href="/profile"
+                                        className="flex cursor-pointer items-center rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-slate-100"
+                                    >
+                                        <UserRound className="mr-2 h-4 w-4" />
+                                        View Profile
+                                    </Link>
                                 </DropdownMenuItem>
 
-                                <DropdownMenuItem onSelect={() => router.push("/settings")}>
-                                    <Settings className="mr-2 h-4 w-4" />
-                                    Settings
+                                <DropdownMenuItem>
+                                    <Link
+                                        href="/settings"
+                                        className="flex cursor-pointer items-center rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-slate-100"
+                                    >
+                                        <Settings className="mr-2 h-4 w-4" />
+                                        Settings
+                                    </Link>
                                 </DropdownMenuItem>
 
                                 <DropdownMenuSeparator />
@@ -574,7 +604,9 @@ export default function DashboardClient({
                                     className="mt-5 gap-2 bg-indigo-600 hover:bg-indigo-700">
                                     <Plus size={17} />
                                     {uploading ? "Uploading..." : "Choose Files"}
+
                                 </Button>
+
 
                                 <p className="mt-3 text-xs text-slate-400">
                                     PDF documents only
@@ -644,7 +676,9 @@ export default function DashboardClient({
 
                     {/* RECENT DOCUMENTS */}
 
-                    <section>
+                    {/* RECENT DOCUMENTS */}
+
+                    <section id="documents">
 
                         <div className="mb-5 flex items-center justify-between">
 
@@ -668,38 +702,64 @@ export default function DashboardClient({
 
                         </div>
 
-
                         <Card className="overflow-hidden border-slate-200 shadow-sm">
-
 
                             <div className="divide-y divide-slate-100">
 
-
-
                                 {loading ? (
+
                                     <p className="p-8 text-center text-sm text-slate-500">
                                         Loading documents...
                                     </p>
+
                                 ) : error ? (
+
                                     <p className="p-8 text-center text-sm text-red-500">
                                         {error}
                                     </p>
+
                                 ) : documents.length === 0 ? (
+
                                     <div className="p-10 text-center">
-                                        <FileText className="mx-auto mb-3 text-slate-500" size={32}>
-                                            <h3 className="font-semibold text-slate-700">
-                                                No documents yet
-                                            </h3>
-                                            <p className="mt-1 text-sm text-slate-500">
-                                                Upload your first PDF to get started
-                                            </p>
-                                        </FileText>
+                                        <FileText className="mx-auto mb-3 text-slate-500" size={32} />
+
+                                        <h3 className="font-semibold text-slate-700">
+                                            No documents yet
+                                        </h3>
+
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            Upload your first PDF to get started.
+                                        </p>
                                     </div>
+
+                                ) : filteredDocuments.length === 0 ? (
+
+                                    <div className="p-10 text-center">
+                                        <Search className="mx-auto mb-3 text-slate-500" size={32} />
+
+                                        <h3 className="font-semibold text-slate-700">
+                                            No matching documents
+                                        </h3>
+
+                                        <p className="mt-1 text-sm text-slate-500">
+                                            Try searching with a different filename.
+                                        </p>
+
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="mt-4"
+                                            onClick={() => setSearchQuery("")}
+                                        >
+                                            Clear Search
+                                        </Button>
+                                    </div>
+
                                 ) : (
-                                    documents.map((document) => (
+
+                                    filteredDocuments.map((document) => (
 
                                         <div
-                                            popoverTarget="documents"
                                             key={document.id}
                                             className="flex flex-col gap-4 p-4 transition-colors hover:bg-slate-50 sm:flex-row sm:justify-between md:px-6"
                                         >
@@ -711,9 +771,11 @@ export default function DashboardClient({
                                                 </div>
 
                                                 <div className="min-w-0">
+
                                                     <Link
-                                                        href={`documents/${document.id}`}
-                                                        className="truncate text-sm font-semibold text-slate-800">
+                                                        href={`/documents/${document.id}`}
+                                                        className="truncate text-sm font-semibold text-slate-800"
+                                                    >
                                                         {document.name}
                                                     </Link>
 
@@ -723,30 +785,33 @@ export default function DashboardClient({
                                                             {new Date(document.createdAt).toLocaleDateString()}
                                                         </span>
                                                     </div>
+
                                                 </div>
+
                                             </div>
 
                                             <div className="flex items-center justify-between gap-4 sm:justify-end">
 
                                                 <Badge
-                                                    variant={"secondary"}
+                                                    variant="secondary"
                                                     className="bg-blue-100 text-blue-700"
                                                 >
                                                     PDF
                                                 </Badge>
 
                                                 <DropdownMenu>
+
                                                     <DropdownMenuTrigger className="flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100">
                                                         <MoreHorizontal className="h-4 w-4" />
                                                     </DropdownMenuTrigger>
 
                                                     <DropdownMenuContent align="end">
 
-                                                        <DropdownMenuItem >
-                                                            <Link href={`/documents/${document.id}`}>
-                                                                <ExternalLink className="mr-2 h-4 w-4" />
-                                                                Open Document
-                                                            </Link>
+                                                        <DropdownMenuItem
+                                                            onSelect={() => router.push(`/documents/${document.id}`)}
+                                                        >
+                                                            <ExternalLink className="mr-2 h-4 w-4" />
+                                                            Open Document
                                                         </DropdownMenuItem>
 
                                                         <DropdownMenuItem
@@ -769,17 +834,18 @@ export default function DashboardClient({
                                                         </DropdownMenuItem>
 
                                                     </DropdownMenuContent>
+
                                                 </DropdownMenu>
+
                                             </div>
 
                                         </div>
+
                                     ))
-                                )
-                                }
+
+                                )}
+
                             </div>
-
-
-
 
                         </Card>
 
