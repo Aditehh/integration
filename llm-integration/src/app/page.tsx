@@ -11,5 +11,11 @@ export default async function DashboardPage() {
         redirect("/login");
     }
 
-    return <DashboardClient userId={user.id} />;
+    return (
+        <DashboardClient
+            userId={user.id}
+            username={user.user_metadata?.username || "User"}
+            email={user.email || ""}
+        />
+    );
 }

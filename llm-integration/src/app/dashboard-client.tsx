@@ -30,6 +30,23 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Separator } from "@/components/ui/separator";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+    User,
+    LogOut,
+    ChevronDown,
+    ExternalLink,
+    Copy,
+} from "lucide-react";
 
 // const documents = [
 //   {
@@ -67,8 +84,9 @@ type Document = {
     id: number;
     name: string;
     createdAt: string;
-    userId: number
-}
+    userId: string;
+};
+
 
 const stats = [
     {
@@ -81,7 +99,7 @@ const stats = [
     {
         title: "AI Conversations",
         value: "86",
-        description: "Questions answered",
+        description: "Questions answered",  
         icon: MessageSquare,
         color: "bg-purple-100 text-purple-700",
     },
@@ -94,7 +112,18 @@ const stats = [
     },
 ];
 
-export default function DashboardClient({ userId }: { userId: string }) {
+// export default function DashboardClient({ userId }: { userId: string }) {
+
+export default function DashboardClient({
+    userId,
+    username,
+    email,
+}: {
+    userId: string;
+    username: string;
+    email: string;
+}) {
+
 
     const [documents, setDocuments] = useState<Document[]>([]);
     const [loading, setLoading] = useState(true);
@@ -106,6 +135,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const TEST_USER_ID = 9;
+
 
     useEffect(() => {
         fetchDocuments();
@@ -244,7 +274,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
                     <nav className="space-y-2">
 
-                        <Button
+                        <Button //put a list here
                             variant="ghost"
                             className="w-full justify-start gap-3 text-slate-600"
                         >
@@ -287,7 +317,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
-                                mess
+                                {username}
                             </p>
                             <p className="text-xs text-slate-500">
                                 Personal Workspace
@@ -372,7 +402,7 @@ export default function DashboardClient({ userId }: { userId: string }) {
 
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                                Welcome back
+                                Welcome back, {username}
                             </h1>
 
                             <p className="mt-2 text-sm text-slate-500 md:text-base">
