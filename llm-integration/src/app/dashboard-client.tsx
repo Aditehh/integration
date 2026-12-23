@@ -18,6 +18,7 @@ import {
     FileSearch,
     PanelLeftClose,
     Ghost,
+    UserRound,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -99,7 +100,7 @@ const stats = [
     {
         title: "AI Conversations",
         value: "86",
-        description: "Questions answered",  
+        description: "Questions answered",
         icon: MessageSquare,
         color: "bg-purple-100 text-purple-700",
     },
@@ -135,6 +136,28 @@ export default function DashboardClient({
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const TEST_USER_ID = 9;
+
+    const router = useRouter();
+    const supabase = createClient();
+
+    const handleLogout = async () => {
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            console.error("Logout failed:", error);
+            return;
+        }
+
+        router.replace("/login");
+        router.refresh();
+    };
+
+    const initials = username
+        .split(" ")
+        .map((part) => part[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase();
 
 
     useEffect(() => {
@@ -309,11 +332,53 @@ export default function DashboardClient({
 
                     <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4">
 
-                        <Avatar>
-                            <AvatarFallback className="bg-indigo-100 text-indigo-700">
-                                AA
-                            </AvatarFallback>
-                        </Avatar>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger >
+                                <Button variant="ghost" className="flex items-center gap-3 px-2">
+                                    <Avatar>
+                                        <AvatarFallback>{initials}</AvatarFallback>
+                                    </Avatar>
+
+                                    <div className="hidden text-left sm:block">
+                                        <p className="text-sm font-medium">{username}</p>
+                                        <p className="text-xs text-muted-foreground">{email}</p>
+                                    </div>
+
+                                    <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+
+                            <DropdownMenuContent align="end" className="w-60">
+                                <DropdownMenuLabel>
+                                    <div>
+                                        <p className="font-medium">{username}</p>
+                                        <p className="text-xs text-muted-foreground">{email}</p>
+                                    </div>
+                                </DropdownMenuLabel>
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem onSelect={() => router.push("/profile")}>
+                                    <UserRound className="mr-2 h-4 w-4" />
+                                    View Profile
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem onSelect={() => router.push("/settings")}>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Settings
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem
+                                    onSelect={handleLogout}
+                                    className="text-red-600 focus:text-red-600"
+                                >
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    Log out
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
 
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold">
@@ -614,7 +679,31 @@ export default function DashboardClient({
                                                     size={"icon"}
                                                     className={"text-slate-400"}
                                                 >
-                                                    <MoreHorizontal size={19} />
+                                                    <DropdownMenu>
+                                                        <DropdownMenuTrigger >
+                                                            <Button variant="ghost" size="icon">
+                                                                <MoreHorizontal className="h-4 w-4" />
+                                                            </Button>
+                                                        </DropdownMenuTrigger>
+
+                                                        <DropdownMenuContent align="end">
+                                                            <DropdownMenuItem >
+                                                                <Link href={`/documents/${document.id}`}>
+                                                                    <ExternalLink className="mr-2 h-4 w-4" />
+                                                                    Open Document
+                                                                </Link>
+                                                            </DropdownMenuItem>
+
+                                                            <DropdownMenuItem
+                                                                onSelect={() => {
+                                                                    navigator.clipboard.writeText(document.name);
+                                                                }}
+                                                            >
+                                                                <Copy className="mr-2 h-4 w-4" />
+                                                                Copy Filename
+                                                            </DropdownMenuItem>
+                                                        </DropdownMenuContent>
+                                                    </DropdownMenu>
                                                 </Button>
                                             </div>
 
