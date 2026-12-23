@@ -6,16 +6,16 @@ import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
 
-    const supabase = await createClient();
-    const { data: { user }, error } = await supabase.auth.getUser();
-
-    if (error || !user) {
-        return Response.json(
-            { error: "Unauthorized" },
-            { status: 401 }
-        )
-    }
     try {
+        const supabase = await createClient();
+        const { data: { user }, error } = await supabase.auth.getUser();
+
+        if (error || !user) {
+            return Response.json(
+                { error: "Unauthorized" },
+                { status: 401 }
+            )
+        }
         // const { searchParams } = new URL(request.url);
         // const userId = String(searchParams.get("userId"));
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
             .all();
 
         return Response.json(documents)
-        
+
     } catch (error) {
         console.error("Error fetching documents", error);
 
