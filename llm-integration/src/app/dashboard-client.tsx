@@ -602,7 +602,7 @@ export default function DashboardClient({
                                             </p>
 
                                             <h3 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
-                                                {stat.value}
+                                                {documents.length}
                                             </h3>
 
                                             <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">

@@ -1,23 +1,20 @@
-// import { NextResponse } from "next/server";
-// import { createClient } from "@/lib/supabase/server";
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 
-// export async function GET(request: Request) {
-//     const { searchParams, origin } = new URL(request.url);
+export async function GET(request: Request) {
+    const { searchParams, origin } = new URL(request.url);
 
-//     const code = searchParams.get("code");
+    const code = searchParams.get("code");
 
-//     if (code) {
-//         const supabase = await createClient();
+    if (code) {
+        const supabase = await createClient();
 
-//         const { error } = await supabase.auth.exchangeCodeForSession(code);//its doing shit like 
-//         //result = await supabase.auth.-----
-//         //error=result.error
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
 
-//         if (!error) {
-//             return NextResponse.redirect(`${origin}/`);
-//             //ts cheks error xaki nai xa bhane failed ma janxa natra dash ma 
-//         }
-//     }
+        if (!error) {
+            return NextResponse.redirect(`${origin}/`);
+        }
+    }
 
-//     return NextResponse.redirect(`${origin}/login?error=confirmation_failed`);
-// }
+    return NextResponse.redirect(`${origin}/login?error=confirmation_failed`);
+}
