@@ -1,9 +1,9 @@
-"use client"
-import { useEffect, useState, useRef } from "react"
-import { useParams, useRouter, useSearchParams } from "next/navigation"
-import Link from "next/link";
-import type { ExtractionFields } from "@/types/extraction";
+"use client";
 
+import { useEffect, useState, useRef } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import type { ExtractionFields, BilingualText } from "@/types/extraction";
 
 import {
     ArrowLeft,
@@ -12,18 +12,20 @@ import {
     Sparkles,
     FileSearch,
     Send,
-    Divide,
     ArrowUpRight,
-    Loader2
+    Loader2,
+    CalendarDays,
+    Users,
+    Building2,
+    Wallet,
+    Lightbulb,
+    FileJson,
+    CheckCircle2,
 } from "lucide-react";
-
-
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Conversations } from "openai/resources/index.mjs";
-import { matchesGlob } from "path";
 
 type Document = {
     id: number;
@@ -31,38 +33,41 @@ type Document = {
     content: string;
     userId: number;
     createdAt: string;
-}
+};
 
 type Conversation = {
     id: number;
     documentId: number;
     userId: number;
-}
-
-
+};
 
 type Tab = "chat" | "summarize" | "extract";
 
 type Message = {
     role: "user" | "assistant";
     content: string;
-}
+};
 
 type ChatResponse = {
     answer: string | null;
-}
+};
 
-type SummaryLength = "short" | "medium" | "detailed"
+type SummaryLength = "short" | "medium" | "detailed";
 
 type YourSummaryType = {
     executive_summary: string;
+};
 
-}
-
-
+const renderBilingual = (value: BilingualText | null | undefined) => (
+    <div className="space-y-1">
+        {value?.en && <p>{value.en}</p>}
+        {value?.ne && (
+            <p className="text-sm leading-relaxed">{value.ne}</p>
+        )}
+    </div>
+);
 
 export default function DocumentWorkspace() {
-
     const params = useParams();
     const router = useRouter();
 
@@ -74,117 +79,119 @@ export default function DocumentWorkspace() {
 
     const [activeTab, setActiveTab] = useState<Tab>("chat");
 
-    const [activeConversationId, setActiveConversationId] = useState<Number | null>(null)
+    const [activeConversationId, setActiveConversationId] =
+        useState<number | null>(null);
 
-    const [message, setMessage] = useState("")
-    const [messages, setMessages] = useState<Message[]>([])
+    const [message, setMessage] = useState("");
+    const [messages, setMessages] = useState<Message[]>([]);
     const [isSending, setIsSending] = useState(false);
 
-    const [selectedLength, setSelectedLength] = useState<SummaryLength>("short");
-    const [isEmpty, setIsEmpty] = useState(true);
-    const [isdocumentLoading, setIsdocumentLoading] = useState(true);
+    const [selectedLength, setSelectedLength] =
+        useState<SummaryLength>("short");
+
     const [isSummaryLoading, setIsSummaryLoading] = useState(false);
     const [summary, setSummary] = useState<YourSummaryType | null>(null);
-    const messagesEndRef = useRef<HTMLDivElement>(null)
 
-    const [extraction, setExtraction] = useState<ExtractionFields | null>(null)
+    const messagesEndRef = useRef<HTMLDivElement>(null);
+
+    const [extraction, setExtraction] =
+        useState<ExtractionFields | null>(null);
+
     const [isExtracting, setIsExtracting] = useState(false);
-    const [extractionError, setExtractionError] = useState("")
+    const [extractionError, setExtractionError] = useState("");
 
     const TEST_USER_ID = 9;
-
-    console.log(message)
 
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({
             behavior: "smooth",
-        })
-    }, [messages, isSending])
+        });
+    }, [messages, isSending]);
 
+    // CREATE CONVERSATION
 
     useEffect(() => {
-
         async function fetchConversationId() {
             try {
-                const response = await fetch(
-                    "/api/conversations", {
+                const response = await fetch("/api/conversations", {
                     method: "POST",
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type": "application/json",
                     },
                     body: JSON.stringify({
                         documentId: Number(documentId),
-                        userId: TEST_USER_ID
-                    })
-                }
-                );
+                        userId: TEST_USER_ID,
+                    }),
+                });
 
                 if (!response.ok) {
-                    throw new Error("Failed to get the conversation")
+                    throw new Error("Failed to get the conversation");
                 }
 
                 const conversations: Conversation = await response.json();
 
-                const newConversationId = conversations.id;
-
-                if (!newConversationId) {
-                    throw new Error("Conversation cannot be created")
+                if (!conversations.id) {
+                    throw new Error("Conversation cannot be created");
                 }
 
-                setActiveConversationId(newConversationId)
-
+                setActiveConversationId(conversations.id);
             } catch (error) {
                 console.error(error);
+
                 setError(
                     error instanceof Error
                         ? error.message
-                        : "Something Went wrong"
-                )
-
+                        : "Something went wrong"
+                );
             }
         }
 
         fetchConversationId();
+    }, [documentId]);
 
-    }, [documentId])
-
+    // EXTRACT INFORMATION
 
     async function handleExtract() {
         try {
             setIsExtracting(true);
             setExtractionError("");
             setError("");
+
             if (!document) {
-                throw new Error("Document unavailable")
+                throw new Error("Document unavailable");
             }
+
             const response = await fetch("/api/documents/extract", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
-                    documentId: document.id
-                })
-            })
+                    documentId: document.id,
+                }),
+            });
+
             if (!response.ok) {
-                throw new Error("Cannot fetch Extraction")
+                throw new Error("Cannot fetch extraction");
             }
+
             const data: ExtractionFields = await response.json();
 
-            setExtraction(data)
-
+            setExtraction(data);
         } catch (error) {
             console.error(error);
+
             setExtractionError(
                 error instanceof Error
                     ? error.message
-                    : "Something Went wrong"
-            )
+                    : "Something went wrong"
+            );
         } finally {
-            setIsExtracting(false)
+            setIsExtracting(false);
         }
     }
 
+    // SEND CHAT MESSAGE
 
     async function handleSendMessage() {
         const userMessage = message.trim();
@@ -194,80 +201,76 @@ export default function DocumentWorkspace() {
         }
 
         try {
-            setError("")
-            setIsSending(true)
-
-            // chat ma user ko message send garni
+            setError("");
+            setIsSending(true);
 
             setMessages((prev) => [
                 ...prev,
                 {
                     role: "user",
-                    content: userMessage
-                }
-            ])
+                    content: userMessage,
+                },
+            ]);
 
             setMessage("");
 
-            const response = await fetch(
-                "/api/chat", {
+            const response = await fetch("/api/chat", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
                     conversationId: Number(activeConversationId),
-                    message: userMessage
-                })
-            }
-            )
+                    message: userMessage,
+                }),
+            });
+
             if (!response.ok) {
-                throw new Error("Cannot access the chat")
+                throw new Error("Cannot access the chat");
             }
+
             const answerMessage: ChatResponse = await response.json();
 
             setMessages((prev) => [
                 ...prev,
                 {
                     role: "assistant",
-                    content: answerMessage.answer ?? ""
-                }
-            ])
-
+                    content: answerMessage.answer ?? "",
+                },
+            ]);
         } catch (error) {
             console.error(error);
+
             setError(
                 error instanceof Error
                     ? error.message
-                    : "Something Went wrong"
-            )
-
+                    : "Something went wrong"
+            );
         } finally {
-            setIsSending(false)
+            setIsSending(false);
         }
     }
-    // handleSendMessage();
+
+    // GENERATE SUMMARY
 
     async function handleGenerateSummary() {
         try {
-            setLoading(true);
+            setIsSummaryLoading(true);
             setError("");
 
-            const response = await fetch(
-                `/api/documents/summarize`, {
+            const response = await fetch("/api/documents/summarize", {
                 method: "POST",
                 headers: {
-                    "Content-Type": "application/json"
+                    "Content-Type": "application/json",
                 },
                 body: JSON.stringify({
                     documentId: document?.id,
                     summaryLength: selectedLength,
-                })
-
-            })
+                }),
+            });
 
             if (!response.ok) {
-                throw new Error("Cannot Fetch the summary")
+                throw new Error("Cannot fetch the summary");
             }
 
             const data = await response.json();
@@ -275,40 +278,36 @@ export default function DocumentWorkspace() {
             setSummary(data);
         } catch (error) {
             console.error(error);
+
             setError(
                 error instanceof Error
                     ? error.message
-                    : "Something Went wrong"
-            )
-
+                    : "Something went wrong"
+            );
         } finally {
-            setLoading(false)
+            setIsSummaryLoading(false);
         }
     }
 
+    // FETCH DOCUMENT
 
     useEffect(() => {
-
         async function fetchDocument() {
             try {
                 setLoading(true);
                 setError("");
 
                 const response = await fetch(
-                    `/api/documents?userId=${TEST_USER_ID}`//here
+                    `/api/documents?userId=${TEST_USER_ID}`
                 );
-                console.log("response is ",response)
+
                 if (!response.ok) {
-                    throw new Error("Failed to Fetch documents")
+                    throw new Error("Failed to fetch documents");
                 }
 
-                const documents: Document[] = await response.json(); //vvimp line
+                const documents: Document[] = await response.json();
 
-                // if(documents.length <=0) {
-                //     throw new Error("No docuements found")
-                // }
-
-                const selectedDocument = documents.find( //these also vvimp
+                const selectedDocument = documents.find(
                     (doc) => doc.id === Number(documentId)
                 );
 
@@ -317,95 +316,125 @@ export default function DocumentWorkspace() {
                 }
 
                 setDocument(selectedDocument);
-
             } catch (error) {
                 console.error(error);
 
                 setError(
                     error instanceof Error
                         ? error.message
-                        : "something went wrong"
+                        : "Something went wrong"
                 );
             } finally {
                 setLoading(false);
             }
         }
-        fetchDocument();
-    }, [documentId])
 
+        fetchDocument();
+    }, [documentId]);
+
+    // INITIAL LOADING SCREEN
 
     if (loading) {
         return (
-            <div className="flex min-h-screen items-center justify-center">
-                <p className="text-slate-500">Loading document...</p>
+            <div className="flex min-h-screen items-center justify-center bg-[#f8f9fc] dark:bg-[#0b0d12]">
+                <div className="flex flex-col items-center gap-4">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                        <Loader2 size={26} className="animate-spin" />
+                    </div>
+
+                    <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        Loading your document...
+                    </p>
+                </div>
             </div>
         );
     }
 
+    // ERROR SCREEN
+
     if (error || !document) {
         return (
-            <div className="flex min-h-screen flex-col items-center justify-center gap-4">
-                <p className="text-red-500">
-                    {error || "Document not found"}
-                </p>
+            <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-[#f8f9fc] px-5 dark:bg-[#0b0d12]">
+                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-50 text-red-500 dark:bg-red-500/10">
+                    <FileText size={28} />
+                </div>
 
-                <Button onClick={() => router.push("/")}>
+                <div className="text-center">
+                    <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+                        Unable to open document
+                    </h2>
+
+                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                        {error || "Document not found"}
+                    </p>
+                </div>
+
+                <Button
+                    onClick={() => router.push("/")}
+                    className="rounded-xl bg-indigo-600 hover:bg-indigo-700"
+                >
                     Return to Dashboard
                 </Button>
             </div>
-        )
+        );
     }
 
     const tabs = [
         {
             id: "chat" as Tab,
-            label: "chat",
+            label: "Chat",
+            description: "Ask questions",
             icon: MessageSquare,
         },
         {
             id: "summarize" as Tab,
             label: "Summarize",
-            icon: Sparkles
+            description: "Understand faster",
+            icon: Sparkles,
         },
         {
             id: "extract" as Tab,
             label: "Extract Information",
-            icon: FileSearch
-        }
+            description: "Find key details",
+            icon: FileSearch,
+        },
     ];
 
-
-
-
     return (
-        <div className="min-h-screen bg-[#f8f9fc] text-slate-900">
+        <div className="min-h-screen bg-[#f8f9fc] text-slate-900 transition-colors dark:bg-[#0b0d12] dark:text-slate-100">
 
+            {/* DOCUMENT HEADER */}
 
-
-            <header className="border-b border-slate-200 bg-white px-5 py-5 md:px-8">
+            <header className="border-b border-slate-200/80 bg-white/90 px-5 py-6 backdrop-blur-xl dark:border-white/[0.07] dark:bg-[#10131a]/90 md:px-8">
 
                 <div className="mx-auto max-w-7xl">
 
                     <Link
                         href="/"
-                        className="mb-5 inline-flex items-center gap-2 text-sm text-slate-500 hover:text-indigo-600"
+                        className="mb-6 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition-colors hover:text-indigo-600 dark:text-slate-400 dark:hover:text-indigo-400"
                     >
                         <ArrowLeft size={16} />
                         Back to Dashboard
                     </Link>
 
-                    <div className="flex items-center gap-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
 
-                        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                            <FileText size={25} />
+                        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700 ring-1 ring-indigo-200/60 dark:bg-indigo-500/15 dark:text-indigo-400 dark:ring-indigo-400/20">
+                            <FileText size={27} />
                         </div>
 
-                        <div>
-                            <h1 className="text-xl font-bold md:text-2xl">
-                                {document.name}
-                            </h1>
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="max-w-full truncate text-xl font-bold tracking-tight text-slate-900 dark:text-white md:text-2xl">
+                                    {document.name}
+                                </h1>
 
-                            <p className="mt-1 text-sm text-slate-500">
+                                <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                    Connected
+                                </span>
+                            </div>
+
+                            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
                                 Uploaded on{" "}
                                 {new Date(document.createdAt).toLocaleDateString()}
                             </p>
@@ -417,172 +446,232 @@ export default function DocumentWorkspace() {
 
             </header>
 
-            <main className="mx-auto max-w-7xl px-5 py-8 md:px-8">
+            <main className="mx-auto max-w-7xl px-4 py-7 md:px-8 md:py-9">
 
-                <div className="flex flex-wrap gap-2 border-b border-slate-200">
+                {/* WORKSPACE INTRO */}
+
+                <div className="mb-7">
+                    <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600 dark:text-indigo-400">
+                        Document Workspace
+                    </p>
+
+                    <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 dark:text-white md:text-3xl">
+                        What would you like to do?
+                    </h2>
+
+                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                        Explore your document with AI-powered tools.
+                    </p>
+                </div>
+
+                {/* TABS */}
+
+                <div className="mb-6 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm dark:border-white/[0.07] dark:bg-[#10131a] sm:grid-cols-3">
 
                     {tabs.map((tab) => {
                         const Icon = tab.icon;
+                        const isActive = activeTab === tab.id;
+
                         return (
                             <button
                                 key={tab.id}
                                 onClick={() => setActiveTab(tab.id)}
-                                className={`flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${activeTab === tab.id
-                                    ? "border-indigo-600 text-indigo-700"
-                                    : "border-transparent text-slate-500 hover:text-slate-800"
-                                    }`}
+                                className={`flex items-center gap-3 rounded-xl px-4 py-3.5 text-left transition-all duration-200 ${
+                                    isActive
+                                        ? "bg-indigo-50 shadow-sm ring-1 ring-indigo-200/70 dark:bg-indigo-500/10 dark:ring-indigo-400/20"
+                                        : "hover:bg-slate-50 dark:hover:bg-white/[0.04]"
+                                }`}
                             >
-                                <Icon size={17} />
-                                {tab.label}
+                                <div
+                                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                                        isActive
+                                            ? "bg-indigo-600 text-white shadow-md shadow-indigo-600/20"
+                                            : "bg-slate-100 text-slate-500 dark:bg-white/[0.06] dark:text-slate-400"
+                                    }`}
+                                >
+                                    <Icon size={19} />
+                                </div>
 
+                                <div className="min-w-0">
+                                    <p
+                                        className={`text-sm font-semibold ${
+                                            isActive
+                                                ? "text-indigo-700 dark:text-indigo-300"
+                                                : "text-slate-700 dark:text-slate-200"
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </p>
 
+                                    <p className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                                        {tab.description}
+                                    </p>
+                                </div>
+
+                                {isActive && (
+                                    <ArrowUpRight
+                                        size={16}
+                                        className="ml-auto shrink-0 text-indigo-500"
+                                    />
+                                )}
                             </button>
-                        )
+                        );
                     })}
-
 
                 </div>
 
-                <Card className="mt-6 min-h-125 border-slate-200 shadow-sm">
+                {/* WORKSPACE CONTENT */}
 
-                    <CardContent className="p-6 md:p-8">
+                <Card className="overflow-hidden rounded-2xl border-slate-200/80 bg-white shadow-sm dark:border-white/[0.07] dark:bg-[#10131a]">
+
+                    <CardContent className="p-4 md:p-7">
+
+                        {/* ================================= */}
+                        {/* CHAT TAB */}
+                        {/* ================================= */}
 
                         {activeTab === "chat" && (
-                            <div className="flex h-150 flex-col">
+
+                            <div className="flex h-[680px] flex-col">
 
                                 {/* CHAT HEADER */}
 
-                                <div className="flex items-center gap-3 border-b border-slate-200 pb-5">
+                                <div className="flex items-center gap-3 border-b border-slate-200 pb-5 dark:border-white/[0.07]">
 
-                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
+                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
                                         <Sparkles size={22} />
                                     </div>
 
                                     <div>
-                                        <h2 className="font-bold text-slate-900">
+                                        <h2 className="font-bold text-slate-900 dark:text-white">
                                             DocuMind AI Assistant
                                         </h2>
 
-                                        <p className="text-sm text-slate-500">
+                                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                                             Ask anything about your document
                                         </p>
                                     </div>
 
-                                    <div className="ml-auto">
-                                        <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                    <div className="ml-auto hidden items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 dark:border-emerald-500/20 dark:bg-emerald-500/10 sm:flex">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                        <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
                                             Document Connected
                                         </span>
                                     </div>
 
                                 </div>
 
+                                {/* CHAT AREA */}
 
-                                {/* CONVERSATION AREA */}
-
-
-                                <div className="flex flex-1 flex-col overflow-y-auto px-2 py-6 sm:px-4">
+                                <div className="flex flex-1 flex-col overflow-y-auto px-1 py-6 sm:px-3">
 
                                     {messages.length === 0 ? (
-                                        <div className="flex flex-1 flex-col items-center justify-center py-8">
 
-                                            <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-100">
-                                                <MessageSquare size={30} />
+                                        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
+
+                                            <div className="relative mb-6">
+                                                <div className="absolute inset-0 rounded-3xl bg-indigo-500/20 blur-2xl" />
+
+                                                <div className="relative flex h-20 w-20 items-center justify-center rounded-3xl border border-indigo-200/70 bg-indigo-50 text-indigo-600 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-400">
+                                                    <MessageSquare size={34} />
+                                                </div>
                                             </div>
 
-                                            <h3 className="text-xl font-semibold tracking-tight text-slate-800">
+                                            <h3 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                                                 Start a conversation
                                             </h3>
 
-                                            <p className="mt-2 max-w-md text-center text-sm leading-relaxed text-slate-500">
-                                                Ask questions about {document.name}. I'll help you understand
-                                                its contents and find important information.
+                                            <p className="mt-3 max-w-md text-sm leading-7 text-slate-500 dark:text-slate-400">
+                                                Your document is ready. Ask a question, explore its contents, or get help understanding important information.
                                             </p>
 
-                                            <div className="mt-8 grid w-full max-w-xl gap-3 sm:grid-cols-2">
-
-                                                {[
-                                                    "What is this document about?",
-                                                    "What are the key points?",
-                                                    "Are there any important dates?",
-                                                    "Explain this document simply."
-                                                ].map((question, index) => (
-                                                    <button
-                                                        key={index}
-                                                        className="group rounded-xl border border-slate-200 bg-white p-4 text-left text-sm font-medium text-slate-600 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50/50 hover:text-indigo-700 hover:shadow-md"
-                                                    >
-                                                        <div className="flex items-center justify-between gap-3">
-                                                            <span>{question}</span>
-                                                            <ArrowUpRight
-                                                                size={16}
-                                                                className="shrink-0 text-slate-400 transition-colors group-hover:text-indigo-600"
-                                                            />
-                                                        </div>
-                                                    </button>
-                                                ))}
-
+                                            <div className="mt-7 flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-4 py-2 dark:border-white/[0.07] dark:bg-white/[0.03]">
+                                                <Sparkles size={14} className="text-indigo-500" />
+                                                <span className="text-xs text-slate-500 dark:text-slate-400">
+                                                    Powered by DocuMind AI
+                                                </span>
                                             </div>
+
                                         </div>
+
                                     ) : (
+
                                         <div className="flex w-full flex-col gap-6">
 
                                             {messages.map((msg, index) => (
+
                                                 <div
                                                     key={index}
-                                                    className={`flex w-full ${msg.role === "user"
-                                                        ? "justify-end"
-                                                        : "justify-start"
-                                                        }`}
+                                                    className={`flex w-full ${
+                                                        msg.role === "user"
+                                                            ? "justify-end"
+                                                            : "justify-start"
+                                                    }`}
                                                 >
+
                                                     {msg.role === "assistant" && (
-                                                        <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                                                        <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                                                             <Sparkles size={18} />
                                                         </div>
                                                     )}
 
                                                     <div
-                                                        className={`max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${msg.role === "user"
-                                                            ? "rounded-br-md bg-indigo-600 text-white"
-                                                            : "rounded-bl-md border border-slate-200 bg-white text-slate-700"
-                                                            }`}
+                                                        className={`max-w-[85%] whitespace-pre-wrap wrap-break-word rounded-2xl px-4 py-3 text-sm leading-7 shadow-sm sm:max-w-[75%] ${
+                                                            msg.role === "user"
+                                                                ? "rounded-br-md bg-indigo-600 text-white"
+                                                                : "rounded-bl-md border border-slate-200 bg-slate-50 text-slate-700 dark:border-white/[0.07] dark:bg-[#171b25] dark:text-slate-200"
+                                                        }`}
                                                     >
                                                         {msg.content}
                                                     </div>
+
                                                 </div>
+
                                             ))}
 
-                                            {/* AI LOADING INDICATOR */}
+                                            {/* AI LOADING */}
 
                                             {isSending && (
                                                 <div className="flex w-full justify-start">
 
-                                                    <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                                                    <div className="mr-3 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
                                                         <Sparkles size={18} />
                                                     </div>
 
-                                                    <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-5 py-4 shadow-sm">
+                                                    <div className="flex items-center gap-1.5 rounded-2xl rounded-bl-md border border-slate-200 bg-slate-50 px-5 py-4 dark:border-white/[0.07] dark:bg-[#171b25]">
 
-                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400"></span>
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400" />
 
-                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:150ms]"></span>
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:150ms]" />
 
-                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:300ms]"></span>
+                                                        <span className="h-2 w-2 animate-bounce rounded-full bg-indigo-400 [animation-delay:300ms]" />
 
                                                     </div>
+
                                                 </div>
                                             )}
 
                                             <div ref={messagesEndRef} />
 
                                         </div>
+
                                     )}
 
                                 </div>
 
+                                {/* CHAT ERROR */}
+
+                                {error && (
+                                    <div className="mb-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400">
+                                        {error}
+                                    </div>
+                                )}
+
                                 {/* MESSAGE INPUT */}
 
-                                <div className="border-t border-slate-200 pt-5">
+                                <div className="border-t border-slate-200 pt-5 dark:border-white/[0.07]">
 
-                                    <div className="group flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-sm transition-all duration-200 focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-50">
+                                    <div className="group flex items-end gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-2 shadow-sm transition-all duration-200 focus-within:border-indigo-300 focus-within:bg-white focus-within:ring-4 focus-within:ring-indigo-500/10 dark:border-white/[0.08] dark:bg-[#171b25] dark:focus-within:border-indigo-400/50 dark:focus-within:bg-[#1a1f2b]">
 
                                         <textarea
                                             placeholder="Ask anything about your document..."
@@ -590,24 +679,28 @@ export default function DocumentWorkspace() {
                                             onChange={(e) => setMessage(e.target.value)}
                                             rows={2}
                                             onKeyDown={(e) => {
-
                                                 if (e.key === "Enter" && e.shiftKey) {
                                                     return;
                                                 }
+
                                                 if (e.key === "Enter") {
                                                     e.preventDefault();
                                                     handleSendMessage();
                                                 }
-                                            }
-                                            }
-                                            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed text-slate-700 outline-none placeholder:text-slate-400"
+                                            }}
+                                            className="max-h-32 min-h-12 flex-1 resize-none bg-transparent px-2 py-2 text-sm leading-relaxed text-slate-700 outline-none placeholder:text-slate-400 dark:text-slate-200 dark:placeholder:text-slate-500"
                                         />
 
                                         <Button
-                                            onClick={() => handleSendMessage()}
-                                            className="h-11 w-11 shrink-0 rounded-xl bg-indigo-600 p-0 text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md active:translate-y-0"
+                                            onClick={handleSendMessage}
+                                            disabled={!message.trim() || isSending || !activeConversationId}
+                                            className="h-11 w-11 shrink-0 rounded-xl bg-indigo-600 p-0 text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-indigo-700 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-50"
                                         >
-                                            <Send size={18} />
+                                            {isSending ? (
+                                                <Loader2 size={18} className="animate-spin" />
+                                            ) : (
+                                                <Send size={18} />
+                                            )}
                                         </Button>
 
                                     </div>
@@ -615,102 +708,120 @@ export default function DocumentWorkspace() {
                                     <div className="mt-3 flex items-center justify-center gap-2">
                                         <Sparkles size={13} className="text-indigo-400" />
 
-                                        <p className="text-xs text-slate-400">
-                                            Powered by DocuMind AI · AI can make mistakes. Verify important information.
+                                        <p className="text-center text-[11px] text-slate-400 dark:text-slate-500">
+                                            AI can make mistakes. Verify important information.
                                         </p>
                                     </div>
-
-
 
                                 </div>
 
                             </div>
+
                         )}
 
+                        {/* ================================= */}
+                        {/* SUMMARIZE TAB */}
+                        {/* ================================= */}
 
                         {activeTab === "summarize" && (
-                            <div className="space-y-6">
+
+                            <div className="space-y-7">
 
                                 {/* HEADER */}
 
-                                <div>
-                                    <div className="flex items-center gap-3">
-                                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                                            <Sparkles size={22} />
-                                        </div>
+                                <div className="flex items-center gap-3">
 
-                                        <div>
-                                            <h2 className="text-xl font-bold">
-                                                Document Summary
-                                            </h2>
-                                            <p className="text-sm text-slate-500">
-                                                Get a clear overview of your document using AI.
-                                            </p>
-                                        </div>
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
+                                        <Sparkles size={23} />
                                     </div>
+
+                                    <div>
+                                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
+                                            Document Summary
+                                        </h2>
+
+                                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                                            Get a clear overview of your document using AI.
+                                        </p>
+                                    </div>
+
                                 </div>
 
                                 {/* SUMMARY CONTROLS */}
 
-                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+                                <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/[0.07] dark:bg-[#171b25]">
 
-                                    <h3 className="mb-3 text-sm font-semibold text-slate-800">
-                                        Choose summary length
-                                    </h3>
+                                    <div className="mb-5">
+                                        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                                            Choose summary length
+                                        </h3>
+
+                                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                                            Select how much detail you want in your summary.
+                                        </p>
+                                    </div>
 
                                     <div className="grid gap-3 sm:grid-cols-3">
 
-                                        <div className="grid gap-3 sm:grid-cols-3">
+                                        {[
+                                            {
+                                                id: "short" as SummaryLength,
+                                                title: "Short",
+                                                description: "A quick overview of the document.",
+                                            },
+                                            {
+                                                id: "medium" as SummaryLength,
+                                                title: "Medium",
+                                                description: "Important points with useful context.",
+                                            },
+                                            {
+                                                id: "detailed" as SummaryLength,
+                                                title: "Detailed",
+                                                description: "A comprehensive document breakdown.",
+                                            },
+                                        ].map((option) => (
 
-                                            <Button
+                                            <button
+                                                key={option.id}
                                                 type="button"
-                                                variant="outline"
-                                                aria-pressed={selectedLength === "short"}
-                                                onClick={() => setSelectedLength("short")}
-                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "short"
-                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
-                                                    : "border-slate-200 bg-white hover:border-indigo-300"
-                                                    }`}
+                                                aria-pressed={selectedLength === option.id}
+                                                onClick={() => setSelectedLength(option.id)}
+                                                className={`rounded-xl border-2 p-4 text-left transition-all ${
+                                                    selectedLength === option.id
+                                                        ? "border-indigo-500 bg-indigo-50 shadow-sm ring-2 ring-indigo-500/10 dark:border-indigo-400 dark:bg-indigo-500/10"
+                                                        : "border-slate-200 bg-white hover:border-indigo-300 dark:border-white/[0.07] dark:bg-[#10131a] dark:hover:border-indigo-400/40"
+                                                }`}
                                             >
-                                                <p className="font-semibold text-slate-800">Short</p>
-                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
-                                                    A quick overview of the document.
-                                                </p>
-                                            </Button>
 
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                aria-pressed={selectedLength === "medium"}
-                                                onClick={() => setSelectedLength("medium")}
-                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "medium"
-                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
-                                                    : "border-slate-200 bg-white hover:border-indigo-300"
-                                                    }`}
-                                            >
-                                                <p className="font-semibold text-slate-800">Medium</p>
-                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
-                                                    Important points with useful context.
-                                                </p>
-                                            </Button>
+                                                <div className="flex items-center justify-between">
 
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                aria-pressed={selectedLength === "detailed"}
-                                                onClick={() => setSelectedLength("detailed")}
-                                                className={`h-auto flex-col items-start rounded-xl border-2 p-4 text-left transition-all ${selectedLength === "detailed"
-                                                    ? "border-indigo-600 bg-indigo-50 ring-2 ring-indigo-100"
-                                                    : "border-slate-200 bg-white hover:border-indigo-300"
-                                                    }`}
-                                            >
-                                                <p className="font-semibold text-slate-800">Detailed</p>
-                                                <p className="mt-1 whitespace-normal text-xs text-slate-500">
-                                                    A comprehensive document breakdown.
-                                                </p>
-                                            </Button>
+                                                    <p className={`font-semibold ${
+                                                        selectedLength === option.id
+                                                            ? "text-indigo-700 dark:text-indigo-300"
+                                                            : "text-slate-800 dark:text-slate-200"
+                                                    }`}>
+                                                        {option.title}
+                                                    </p>
 
-                                        </div>
+                                                    <div className={`flex h-4 w-4 items-center justify-center rounded-full border ${
+                                                        selectedLength === option.id
+                                                            ? "border-indigo-600 bg-indigo-600 dark:border-indigo-400 dark:bg-indigo-400"
+                                                            : "border-slate-300 dark:border-slate-600"
+                                                    }`}>
+                                                        {selectedLength === option.id && (
+                                                            <span className="h-1.5 w-1.5 rounded-full bg-white dark:bg-[#10131a]" />
+                                                        )}
+                                                    </div>
+
+                                                </div>
+
+                                                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                                                    {option.description}
+                                                </p>
+
+                                            </button>
+
+                                        ))}
 
                                     </div>
 
@@ -718,9 +829,14 @@ export default function DocumentWorkspace() {
                                         type="button"
                                         onClick={handleGenerateSummary}
                                         disabled={isSummaryLoading}
-                                        className="mt-5 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60"
+                                        className="mt-5 h-11 rounded-xl bg-indigo-600 px-5 text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
                                     >
-                                        <Sparkles size={16} className="mr-2" />
+                                        {isSummaryLoading ? (
+                                            <Loader2 size={16} className="mr-2 animate-spin" />
+                                        ) : (
+                                            <Sparkles size={16} className="mr-2" />
+                                        )}
+
                                         {isSummaryLoading ? "Generating..." : "Generate Summary"}
                                     </Button>
 
@@ -728,81 +844,49 @@ export default function DocumentWorkspace() {
 
                                 {/* SUMMARY RESULT */}
 
-                                <div className="min-h-70 rounded-xl border border-slate-200 bg-white p-6">
-                                    {/* {loading ? (
+                                <div className="min-h-72 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/[0.07] dark:bg-[#10131a] md:p-6">
+
+                                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+
                                         <div>
-                                            Loading
-                                        </div>
-                                    ) : summary ? (
-                                        <div>
-                                            <pre>{JSON.stringify(summary.executive_summary, null, 2)}</pre>
-                                        </div>
-                                    ) : (
-                                        <>
-                                            <div className="mb-5 flex items-center justify-between">
-                                                <h3 className="font-semibold text-slate-800">
-                                                    Generated Summary
-                                                </h3>
-                                            </div>
-
-                                            <div className="flex min-h-47.5 flex-col items-center justify-center text-center">
-
-                                                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
-                                                    <FileText size={26} />
-                                                </div>
-
-                                                <h4 className="font-medium text-slate-700">
-                                                    No summary generated yet
-                                                </h4>
-
-                                                <p className="mt-2 max-w-sm text-sm text-slate-500">
-                                                    Choose your preferred summary length and click
-                                                    Generate Summary to get started.
-                                                </p>
-
-                                            </div>
-                                        </>
-                                    )} */}
-
-                                    <div className="mb-6 flex items-center justify-between">
-                                        <div>
-                                            <h3 className="text-lg font-semibold text-slate-800">
+                                            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
                                                 Generated Summary
                                             </h3>
-                                            <p className="mt-1 text-sm text-slate-500">
+
+                                            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                                                 AI-generated insights from your document.
                                             </p>
                                         </div>
 
-                                        {summary && !loading && (
-                                            <span className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                                        {summary && !isSummaryLoading && (
+                                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                <CheckCircle2 size={13} />
                                                 Completed
                                             </span>
                                         )}
+
                                     </div>
 
-                                    {/* LOADING STATE */}
-                                    {loading ? (
+                                    {/* LOADING */}
+
+                                    {isSummaryLoading ? (
+
                                         <div className="flex min-h-52 flex-col items-center justify-center text-center">
 
                                             <div className="relative mb-5 flex h-14 w-14 items-center justify-center">
-                                                <div className="absolute h-14 w-14 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
-                                                <Sparkles size={22} className="text-indigo-600" />
+                                                <div className="absolute h-14 w-14 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600 dark:border-indigo-500/20 dark:border-t-indigo-400" />
+                                                <Sparkles size={22} className="text-indigo-600 dark:text-indigo-400" />
                                             </div>
 
-                                            <h4 className="font-semibold text-slate-800">
+                                            <h4 className="font-semibold text-slate-900 dark:text-white">
                                                 Generating your summary...
                                             </h4>
 
-                                            <p className="mt-2 max-w-sm text-sm text-slate-500">
-                                                DocuMind AI is analyzing your document and extracting its important information.
+                                            <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+                                                DocuMind AI is analyzing your document and extracting important information.
                                             </p>
 
-                                            <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-slate-100">
-                                                <div className="h-full w-1/2 animate-pulse rounded-full bg-indigo-600" />
-                                            </div>
-
-                                            <p className="mt-3 text-xs text-slate-400">
+                                            <p className="mt-4 text-xs text-slate-400 dark:text-slate-500">
                                                 This may take a few moments.
                                             </p>
 
@@ -811,19 +895,22 @@ export default function DocumentWorkspace() {
                                     ) : summary ? (
 
                                         /* GENERATED SUMMARY */
-                                        <div className="rounded-xl bg-slate-50 p-5">
 
-                                            <div className="mb-4 flex items-center gap-2">
-                                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-100 text-indigo-600">
-                                                    <Sparkles size={17} />
+                                        <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 p-5 dark:border-indigo-400/15 dark:bg-indigo-500/[0.06]">
+
+                                            <div className="mb-4 flex items-center gap-3">
+
+                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-400">
+                                                    <Sparkles size={18} />
                                                 </div>
 
-                                                <h4 className="font-semibold text-slate-800">
+                                                <h4 className="font-semibold text-slate-900 dark:text-white">
                                                     Executive Summary
                                                 </h4>
+
                                             </div>
 
-                                            <div className="whitespace-pre-wrap text-sm leading-7 text-slate-700">
+                                            <div className="whitespace-pre-wrap text-sm leading-8 text-slate-700 dark:text-slate-300">
                                                 {summary.executive_summary}
                                             </div>
 
@@ -832,59 +919,73 @@ export default function DocumentWorkspace() {
                                     ) : (
 
                                         /* EMPTY STATE */
+
                                         <div className="flex min-h-52 flex-col items-center justify-center text-center">
 
-                                            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600">
+                                            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
                                                 <FileText size={28} />
                                             </div>
 
-                                            <h4 className="font-semibold text-slate-800">
+                                            <h4 className="font-semibold text-slate-800 dark:text-white">
                                                 No summary generated yet
                                             </h4>
 
-                                            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500">
-                                                Choose your preferred summary length and click
-                                                Generate Summary to get an AI-powered overview of your document.
+                                            <p className="mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
+                                                Choose your preferred summary length and generate an AI-powered overview of your document.
                                             </p>
 
                                         </div>
+
                                     )}
+
                                 </div>
 
                             </div>
+
                         )}
 
-
-
+                        {/* ================================= */}
+                        {/* EXTRACT TAB */}
+                        {/* ================================= */}
 
                         {activeTab === "extract" && (
-                            <div className="space-y-6">
+
+                            <div className="space-y-7">
 
                                 {/* HEADER */}
 
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700">
-                                        <FileSearch size={22} />
+
+                                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-400">
+                                        <FileSearch size={23} />
                                     </div>
 
                                     <div>
-                                        <h2 className="text-xl font-bold">
+                                        <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                                             Extract Information
                                         </h2>
-                                        <p className="text-sm text-slate-500">
+
+                                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                                             Identify important details and information from your document.
                                         </p>
                                     </div>
+
                                 </div>
 
                                 {/* ACTION */}
 
-                                <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 p-5 sm:flex-row sm:items-center">
+                                <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/[0.07] dark:bg-[#171b25] sm:flex-row sm:items-center">
+
                                     <div>
-                                        <h3 className="font-semibold text-slate-800">
-                                            Document Analysis
-                                        </h3>
-                                        <p className="mt-1 text-sm text-slate-500">
+                                        <div className="flex items-center gap-2">
+                                            <Sparkles size={16} className="text-indigo-500" />
+
+                                            <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                Document Analysis
+                                            </h3>
+                                        </div>
+
+                                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                                             Let AI identify and organize the important information.
                                         </p>
                                     </div>
@@ -892,343 +993,482 @@ export default function DocumentWorkspace() {
                                     <Button
                                         onClick={handleExtract}
                                         disabled={isExtracting}
-                                        className="bg-indigo-600 hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                                        className="h-11 rounded-xl bg-indigo-600 px-5 text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                                     >
-                                        {/* <Sparkles size={16} className="mr-2" /> */}
                                         {isExtracting ? (
                                             <Loader2 size={16} className="mr-2 animate-spin" />
                                         ) : (
                                             <Sparkles size={16} className="mr-2" />
                                         )}
+
+                                        {isExtracting ? "Analyzing..." : "Extract Information"}
                                     </Button>
+
                                 </div>
 
-                                {/* EXTRACTION RESULTS */}
-                                <div className="space-y-5">
+                                {/* EXTRACTION ERROR */}
 
-                                    {/* EXTRACTION ERROR */}
-
-                                    {extractionError && (
-                                        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-600">
-                                            {extractionError}
-                                        </div>
-                                    )}
-
-                                    {/* DOCUMENT OVERVIEW */}
-
-                                    <Card>
-                                        <CardContent className="p-5">
-                                            <h3 className="mb-3 font-semibold text-slate-800">
-                                                Document Overview
-                                            </h3>
-
-                                            {isExtracting ? (
-                                                <p className="text-sm text-slate-500">
-                                                    Analyzing document...
-                                                </p>
-                                            ) : extraction ? (
-                                                <>
-                                                    <div className="mb-3">
-                                                        <span className="rounded-full bg-indigo-100 px-3 py-1 text-xs font-medium text-indigo-700">
-                                                            {extraction.document_type || "Unknown document type"}
-                                                        </span>
-                                                    </div>
-
-                                                    <p className="text-sm leading-relaxed text-slate-600">
-                                                        {extraction.document_description.en || "No description available."}
-                                                        {extraction.document_description.ne || "No description available."}
-                                                    </p>
-                                                </>
-                                            ) : (
-                                                <p className="text-sm text-slate-500">
-                                                    Your extracted document description will appear here.
-                                                </p>
-                                            )}
-                                        </CardContent>
-                                    </Card>
-
-
-                                    {/* PEOPLE AND ORGANIZATIONS */}
-
-                                    <div className="grid gap-5 md:grid-cols-2">
-
-                                        {/* PEOPLE */}
-
-                                        <Card>
-                                            <CardContent className="p-5">
-                                                <h3 className="mb-3 font-semibold text-slate-800">
-                                                    People
-                                                </h3>
-
-                                                {isExtracting ? (
-                                                    <p className="text-sm text-slate-500">
-                                                        Extracting people...
-                                                    </p>
-                                                ) : extraction && extraction.people.length > 0 ? (
-                                                    <div className="space-y-4">
-                                                        {extraction.people.map((person, index) => (
-                                                            <div
-                                                                key={index}
-                                                                className="rounded-lg border border-slate-100 bg-slate-50 p-4"
-                                                            >
-                                                                <h4 className="font-semibold text-slate-800">
-                                                                    {person.name}
-                                                                </h4>
-
-                                                                <p className="text-sm text-indigo-600">
-                                                                    {person.name}
-                                                                </p>
-
-                                                                <p className="mt-2 text-sm text-slate-500">
-                                                                    <div>
-                                                                        <h3>{person.details.en}</h3>
-                                                                        <h3>{person.details.ne}</h3>
-                                                                    </div>
-                                                                </p>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-sm text-slate-500">
-                                                        {extraction
-                                                            ? "No people found in this document."
-                                                            : "Extracted people and their roles will appear here."}
-                                                    </p>
-                                                )}
-                                            </CardContent>
-                                        </Card>
-
-
-                                        {/* ORGANIZATIONS */}
-
-                                        <Card>
-                                            <CardContent className="p-5">
-                                                <h3 className="mb-3 font-semibold text-slate-800">
-                                                    Organizations
-                                                </h3>
-
-                                                {isExtracting ? (
-                                                    <p className="text-sm text-slate-500">
-                                                        Extracting organizations...
-                                                    </p>
-                                                ) : extraction && extraction.organizations.length > 0 ? (
-                                                    <div className="space-y-4">
-                                                        {extraction.organizations.map((organization, index) => (
-                                                            <div
-                                                                key={index}
-                                                                className="rounded-lg border border-slate-100 bg-slate-50 p-4"
-                                                            >
-                                                                <h4 className="font-semibold text-slate-800">
-                                                                    {organization.name}
-                                                                </h4>
-
-                                                                <p className="text-sm text-indigo-600">
-                                                                    <h3>{organization.details.en}</h3>
-                                                                    <h3>{organization.details.ne}</h3>
-
-                                                                </p>
-
-                                                                <p className="mt-2 text-sm text-slate-500">
-                                                                    <h3>{organization.type.en}</h3>
-                                                                    <h3>{organization.type.ne}</h3>
-                                                                </p>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                ) : (
-                                                    <p className="text-sm text-slate-500">
-                                                        {extraction
-                                                            ? "No organizations found in this document."
-                                                            : "Identified organizations will appear here."}
-                                                    </p>
-                                                )}
-                                            </CardContent>
-                                        </Card>
-
+                                {extractionError && (
+                                    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-600 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-400">
+                                        {extractionError}
                                     </div>
+                                )}
 
+                                {/* DOCUMENT OVERVIEW */}
 
-                                    {/* IMPORTANT DATES */}
+                                <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                    <CardContent className="p-5 md:p-6">
 
-                                    <Card>
-                                        <CardContent className="p-5">
-                                            <h3 className="mb-3 font-semibold text-slate-800">
-                                                Important Dates
-                                            </h3>
+                                        <div className="mb-5 flex items-center gap-3">
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+                                                <FileText size={18} />
+                                            </div>
 
-                                            {isExtracting ? (
-                                                <p className="text-sm text-slate-500">
-                                                    Extracting important dates...
+                                            <div>
+                                                <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                    Document Overview
+                                                </h3>
+
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    General information about your document
                                                 </p>
-                                            ) : extraction && extraction.important_dates.length > 0 ? (
-                                                <div className="space-y-4">
-                                                    {extraction.important_dates.map((time, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
-                                                        >
-                                                            <h4 className="font-semibold text-slate-800">
-                                                                {time.date}
-                                                            </h4>
+                                            </div>
+                                        </div>
 
-                                                            <p className="text-sm text-indigo-600">
-                                                                {time.event.en}
-                                                                {time.event.ne}
-                                                            </p>
+                                        {isExtracting ? (
 
-                                                            <p className="mt-2 text-sm text-slate-500">
-                                                                {time.description.en}
-                                                                {time.description.ne}
-                                                            </p>
-                                                        </div>
-                                                    ))}
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Analyzing document...
+                                            </p>
+
+                                        ) : extraction ? (
+
+                                            <div className="space-y-4">
+
+                                                <span className="inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-300">
+                                                    {extraction.document_type || "Unknown document type"}
+                                                </span>
+
+                                                <div className="space-y-2 text-sm leading-7 text-slate-600 dark:text-slate-300">
+                                                    {renderBilingual(extraction.document_description)}
                                                 </div>
-                                            ) : (
-                                                <p className="text-sm text-slate-500">
-                                                    {extraction
-                                                        ? "No important dates found in this document."
-                                                        : "Important dates found in the document will appear here."}
-                                                </p>
-                                            )}
-                                        </CardContent>
-                                    </Card>
 
+                                            </div>
 
-                                    {/* FINANCIAL INFORMATION */}
+                                        ) : (
 
-                                    <Card>
-                                        <CardContent className="p-5">
-                                            <h3 className="mb-3 font-semibold text-slate-800">
-                                                Financial Information
-                                            </h3>
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Your extracted document description will appear here.
+                                            </p>
 
-                                            {isExtracting ? (
-                                                <p className="text-sm text-slate-500">
-                                                    Extracting financial information...
-                                                </p>
-                                            ) : extraction && extraction.financial_information.length > 0 ? (
-                                                <div className="grid gap-4 sm:grid-cols-2">
-                                                    {extraction.financial_information.map((financial, index) => (
-                                                        <div
-                                                            key={index}
-                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
-                                                        >
-                                                            <h4 className="font-semibold text-slate-800">
-                                                                {financial.type.en}, {financial.type.ne}
-                                                            </h4>
+                                        )}
 
-                                                            <p className="mt-2 text-xl font-bold text-indigo-700">
-                                                                {financial.currency
-                                                                    ? `${financial.currency} ${financial.amount}`
-                                                                    : financial.amount}
-                                                            </p>
+                                    </CardContent>
+                                </Card>
 
-                                                            <p className="mt-2 text-sm text-slate-500">
-                                                                {financial.description.en}
-                                                                {financial.description.ne}
+                                {/* PEOPLE AND ORGANIZATIONS */}
 
-                                                            </p>
-                                                        </div>
-                                                    ))}
+                                <div className="grid gap-5 md:grid-cols-2">
+
+                                    {/* PEOPLE */}
+
+                                    <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                        <CardContent className="p-5 md:p-6">
+
+                                            <div className="mb-5 flex items-center gap-3">
+                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-400">
+                                                    <Users size={18} />
                                                 </div>
-                                            ) : (
-                                                <p className="text-sm text-slate-500">
-                                                    {extraction
-                                                        ? "No financial information found in this document."
-                                                        : "Extracted amounts and financial details will appear here."}
-                                                </p>
-                                            )}
-                                        </CardContent>
-                                    </Card>
 
-
-                                    {/* KEY FACTS */}
-
-                                    <Card>
-                                        <CardContent className="p-5">
-                                            <h3 className="mb-3 font-semibold text-slate-800">
-                                                Key Facts
-                                            </h3>
+                                                <div>
+                                                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                        People
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                        Identified individuals
+                                                    </p>
+                                                </div>
+                                            </div>
 
                                             {isExtracting ? (
-                                                <p className="text-sm text-slate-500">
-                                                    Extracting key facts...
+
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                    Extracting people...
                                                 </p>
-                                            ) : extraction && extraction.key_facts.length > 0 ? (
+
+                                            ) : extraction && extraction.people.length > 0 ? (
+
                                                 <div className="space-y-3">
-                                                    {extraction.key_facts.map((item, index) => (
+                                                    {extraction.people.map((person, index) => (
+
                                                         <div
                                                             key={index}
-                                                            className="rounded-lg border border-slate-100 bg-slate-50 p-4"
+                                                            className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.06] dark:bg-[#171b25]"
                                                         >
-                                                            <span className="mb-2 inline-block rounded-full bg-indigo-100 px-2.5 py-1 text-xs font-medium text-indigo-700">
-                                                                {item.category.en}
-                                                                {item.category.ne}
-                                                            </span>
+                                                            <h4 className="font-semibold text-slate-900 dark:text-white">
+                                                                {person.name}
+                                                            </h4>
 
-                                                            <p className="text-sm leading-relaxed text-slate-700">
-                                                            </p>
-                                                            {item.fact.en}
-                                                            {item.fact.ne}
+                                                            <div className="mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+                                                                {renderBilingual(person.role)}
+                                                            </div>
+
+                                                            <Separator className="my-3 bg-slate-200 dark:bg-white/[0.07]" />
+
+                                                            <div className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+                                                                {renderBilingual(person.details)}
+                                                            </div>
                                                         </div>
+
                                                     ))}
                                                 </div>
+
                                             ) : (
-                                                <p className="text-sm text-slate-500">
+
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
                                                     {extraction
-                                                        ? "No key facts found in this document."
-                                                        : "Important facts and findings will appear here."}
+                                                        ? "No people found in this document."
+                                                        : "Extracted people and their roles will appear here."}
                                                 </p>
+
                                             )}
+
                                         </CardContent>
                                     </Card>
 
+                                    {/* ORGANIZATIONS */}
 
-                                    {/* DOCUMENT SPECIFIC INFORMATION */}
+                                    <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                        <CardContent className="p-5 md:p-6">
 
-                                    <Card>
-                                        <CardContent className="p-5">
-                                            <h3 className="mb-3 font-semibold text-slate-800">
-                                                Document-Specific Information
-                                            </h3>
+                                            <div className="mb-5 flex items-center gap-3">
+                                                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400">
+                                                    <Building2 size={18} />
+                                                </div>
+
+                                                <div>
+                                                    <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                        Organizations
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                        Identified organizations
+                                                    </p>
+                                                </div>
+                                            </div>
 
                                             {isExtracting ? (
-                                                <p className="text-sm text-slate-500">
-                                                    Extracting document-specific information...
+
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                    Extracting organizations...
                                                 </p>
-                                            ) : extraction &&
-                                                Object.keys(extraction.document_specific_information).length > 0 ? (
-                                                <pre className="overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-lg border border-slate-100 bg-slate-50 p-4 text-sm leading-relaxed text-slate-700">
-                                                    {JSON.stringify(
-                                                        extraction.document_specific_information,
-                                                        null,
-                                                        2
-                                                    )}
-                                                </pre>
+
+                                            ) : extraction && extraction.organizations.length > 0 ? (
+
+                                                <div className="space-y-3">
+                                                    {extraction.organizations.map((organization, index) => (
+
+                                                        <div
+                                                            key={index}
+                                                            className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.06] dark:bg-[#171b25]"
+                                                        >
+                                                            <h4 className="font-semibold text-slate-900 dark:text-white">
+                                                                {organization.name}
+                                                            </h4>
+
+                                                            <div className="mt-2 text-sm font-medium text-violet-600 dark:text-violet-400">
+                                                                {renderBilingual(organization.type)}
+                                                            </div>
+
+                                                            <Separator className="my-3 bg-slate-200 dark:bg-white/[0.07]" />
+
+                                                            <div className="text-sm leading-6 text-slate-600 dark:text-slate-400">
+                                                                {renderBilingual(organization.details)}
+                                                            </div>
+                                                        </div>
+
+                                                    ))}
+                                                </div>
+
                                             ) : (
-                                                <p className="text-sm text-slate-500">
+
+                                                <p className="text-sm text-slate-500 dark:text-slate-400">
                                                     {extraction
-                                                        ? "No additional document-specific information found."
-                                                        : "Additional information relevant to this document type will appear here."}
+                                                        ? "No organizations found in this document."
+                                                        : "Identified organizations will appear here."}
                                                 </p>
+
                                             )}
+
                                         </CardContent>
                                     </Card>
 
                                 </div>
+
+                                {/* IMPORTANT DATES */}
+
+                                <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                    <CardContent className="p-5 md:p-6">
+
+                                        <div className="mb-5 flex items-center gap-3">
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                                                <CalendarDays size={18} />
+                                            </div>
+
+                                            <div>
+                                                <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                    Important Dates
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    Dates and related events
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {isExtracting ? (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Extracting important dates...
+                                            </p>
+
+                                        ) : extraction && extraction.important_dates.length > 0 ? (
+
+                                            <div className="grid gap-3 sm:grid-cols-2">
+                                                {extraction.important_dates.map((time, index) => (
+
+                                                    <div
+                                                        key={index}
+                                                        className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.06] dark:bg-[#171b25]"
+                                                    >
+                                                        <h4 className="font-semibold text-slate-900 dark:text-white">
+                                                            {time.date}
+                                                        </h4>
+
+                                                        <div className="mt-2 text-sm font-medium text-indigo-600 dark:text-indigo-400">
+                                                            {renderBilingual(time.event)}
+                                                        </div>
+
+                                                        <div className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                                                            {renderBilingual(time.description)}
+                                                        </div>
+                                                    </div>
+
+                                                ))}
+                                            </div>
+
+                                        ) : (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                {extraction
+                                                    ? "No important dates found in this document."
+                                                    : "Important dates found in the document will appear here."}
+                                            </p>
+
+                                        )}
+
+                                    </CardContent>
+                                </Card>
+
+                                {/* FINANCIAL INFORMATION */}
+
+                                <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                    <CardContent className="p-5 md:p-6">
+
+                                        <div className="mb-5 flex items-center gap-3">
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+                                                <Wallet size={18} />
+                                            </div>
+
+                                            <div>
+                                                <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                    Financial Information
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    Extracted amounts and financial details
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {isExtracting ? (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Extracting financial information...
+                                            </p>
+
+                                        ) : extraction && extraction.financial_information.length > 0 ? (
+
+                                            <div className="grid gap-3 sm:grid-cols-2">
+                                                {extraction.financial_information.map((financial, index) => (
+
+                                                    <div
+                                                        key={index}
+                                                        className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.06] dark:bg-[#171b25]"
+                                                    >
+                                                        <div className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                                            {renderBilingual(financial.type)}
+                                                        </div>
+
+                                                        <p className="mt-3 text-xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400">
+                                                            {financial.currency
+                                                                ? `${financial.currency} ${financial.amount}`
+                                                                : financial.amount}
+                                                        </p>
+
+                                                        <div className="mt-3 text-sm leading-6 text-slate-500 dark:text-slate-400">
+                                                            {renderBilingual(financial.description)}
+                                                        </div>
+                                                    </div>
+
+                                                ))}
+                                            </div>
+
+                                        ) : (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                {extraction
+                                                    ? "No financial information found in this document."
+                                                    : "Extracted amounts and financial details will appear here."}
+                                            </p>
+
+                                        )}
+
+                                    </CardContent>
+                                </Card>
+
+                                {/* KEY FACTS */}
+
+                                <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                    <CardContent className="p-5 md:p-6">
+
+                                        <div className="mb-5 flex items-center gap-3">
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-400">
+                                                <Lightbulb size={18} />
+                                            </div>
+
+                                            <div>
+                                                <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                    Key Facts
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    Important findings from your document
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {isExtracting ? (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Extracting key facts...
+                                            </p>
+
+                                        ) : extraction && extraction.key_facts.length > 0 ? (
+
+                                            <div className="space-y-3">
+                                                {extraction.key_facts.map((item, index) => (
+
+                                                    <div
+                                                        key={index}
+                                                        className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.06] dark:bg-[#171b25]"
+                                                    >
+                                                        <div className="mb-3 inline-flex rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700 dark:border-indigo-400/20 dark:bg-indigo-500/10 dark:text-indigo-300">
+                                                            {renderBilingual(item.category)}
+                                                        </div>
+
+                                                        <div className="text-sm leading-7 text-slate-700 dark:text-slate-300">
+                                                            {renderBilingual(item.fact)}
+                                                        </div>
+                                                    </div>
+
+                                                ))}
+                                            </div>
+
+                                        ) : (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                {extraction
+                                                    ? "No key facts found in this document."
+                                                    : "Important facts and findings will appear here."}
+                                            </p>
+
+                                        )}
+
+                                    </CardContent>
+                                </Card>
+
+                                {/* DOCUMENT SPECIFIC INFORMATION */}
+
+                                <Card className="rounded-2xl border-slate-200 shadow-none dark:border-white/[0.07] dark:bg-[#10131a]">
+                                    <CardContent className="p-5 md:p-6">
+
+                                        <div className="mb-5 flex items-center gap-3">
+                                            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-400">
+                                                <FileJson size={18} />
+                                            </div>
+
+                                            <div>
+                                                <h3 className="font-semibold text-slate-900 dark:text-white">
+                                                    Document-Specific Information
+                                                </h3>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    Additional information based on document type
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {isExtracting ? (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                Extracting document-specific information...
+                                            </p>
+
+                                        ) : extraction &&
+                                            Object.keys(extraction.document_specific_information).length > 0 ? (
+
+                                            <pre className="overflow-x-auto whitespace-pre-wrap wrap-break-word rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-7 text-slate-700 dark:border-white/[0.06] dark:bg-[#171b25] dark:text-slate-300">
+                                                {JSON.stringify(
+                                                    extraction.document_specific_information,
+                                                    null,
+                                                    2
+                                                )}
+                                            </pre>
+
+                                        ) : (
+
+                                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                                                {extraction
+                                                    ? "No additional document-specific information found."
+                                                    : "Additional information relevant to this document type will appear here."}
+                                            </p>
+
+                                        )}
+
+                                    </CardContent>
+                                </Card>
 
                             </div>
+
                         )}
 
                     </CardContent>
 
                 </Card>
 
+                {/* FOOTER */}
 
+                <div className="mt-6 flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
 
-            </main >
+                    <p className="text-xs text-slate-400 dark:text-slate-500">
+                        DocuMind AI · Your documents, understood.
+                    </p>
 
-        </div >
-    )
+                    <p className="flex items-center gap-1.5 text-xs text-slate-400 dark:text-slate-500">
+                        <Sparkles size={12} className="text-indigo-400" />
+                        AI-powered document intelligence
+                    </p>
 
-} 
+                </div>
+
+            </main>
+
+        </div>
+    );
+}
