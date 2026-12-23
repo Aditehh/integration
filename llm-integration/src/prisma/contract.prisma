@@ -18,7 +18,9 @@ model Document {
   name String
   content String
   createdAt TimestamptzString @default(now())
-  user User @relation(fields: [userId], references:[id])
+  deletedAt TimestamptzString?
+
+  user User @relation(fields: [userId], references: [id])
   conversations Conversation[]
 }
 

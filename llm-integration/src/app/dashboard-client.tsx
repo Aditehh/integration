@@ -6,7 +6,6 @@ import {
     FolderOpen,
     Settings,
     Search,
-    Bell,
     UploadCloud,
     Plus,
     MoreHorizontal,
@@ -17,8 +16,12 @@ import {
     ArrowUpRight,
     FileSearch,
     PanelLeftClose,
-    Ghost,
     UserRound,
+    LogOut,
+    ExternalLink,
+    Copy,
+    Trash2,
+    Bell,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -41,13 +44,7 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-    User,
-    LogOut,
-    ChevronDown,
-    ExternalLink,
-    Copy,
-} from "lucide-react";
+
 
 // const documents = [
 //   {
@@ -129,13 +126,14 @@ export default function DashboardClient({
     const [documents, setDocuments] = useState<Document[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [deletingId, setDeletingId] = useState<number | null>(null)
 
     const [uploading, setUploading] = useState(false);
     const [uploadMessage, setUploadMessage] = useState("");
 
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const TEST_USER_ID = 9;
 
     const router = useRouter();
     const supabase = createClient();
@@ -185,6 +183,41 @@ export default function DashboardClient({
             setError("Unable to load documents.")
         } finally {
             setLoading(false);
+        }
+    }
+
+    async function handleDelete(documentId: number) {
+        const confirmed = window.confirm(
+            "Move this document to the recycle bin? You can manage deleted documents in Settings."
+        );
+
+        if (!confirmed) return;
+
+        try {
+            setDeletingId(documentId);
+
+            const response = await fetch(`/api/documents/${documentId}`, {
+                method: "DELETE",
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.error || "Failed to delete document");
+            }
+
+            setDocuments((previous) =>
+                previous.filter((document) => document.id !== documentId)
+            );
+
+            setUploadMessage("Document moved to the recycle bin.");
+        } catch (error) {
+            console.error(error);
+            setUploadMessage(
+                error instanceof Error ? error.message : "Something went wrong"
+            );
+        } finally {
+            setDeletingId(null);
         }
     }
 
@@ -330,30 +363,31 @@ export default function DashboardClient({
                         </CardContent>
                     </Card>
 
-                    <div className="mt-5 flex items-center gap-3 border-t border-slate-200 pt-4">
+                    <div className="mt-5 border-t border-slate-200 pt-4">
 
                         <DropdownMenu>
-                            <DropdownMenuTrigger >
-                                <Button variant="ghost" className="flex items-center gap-3 px-2">
-                                    <Avatar>
-                                        <AvatarFallback>{initials}</AvatarFallback>
-                                    </Avatar>
+                            <DropdownMenuTrigger className="flex h-auto w-full items-center justify-start gap-3 rounded-lg px-2 py-3 text-left hover:bg-slate-100">
+                                <Avatar>
+                                    <AvatarFallback className="bg-indigo-100 font-semibold text-indigo-700">
+                                        {initials}
+                                    </AvatarFallback>
+                                </Avatar>
 
-                                    <div className="hidden text-left sm:block">
-                                        <p className="text-sm font-medium">{username}</p>
-                                        <p className="text-xs text-muted-foreground">{email}</p>
-                                    </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-semibold">{username}</p>
+                                    <p className="truncate text-xs text-slate-500">{email}</p>
+                                </div>
 
-                                    <MoreHorizontal className="h-4 w-4" />
-                                </Button>
+                                <MoreHorizontal size={19} className="text-slate-400" />
                             </DropdownMenuTrigger>
 
                             <DropdownMenuContent align="end" className="w-60">
+
                                 <DropdownMenuLabel>
-                                    <div>
-                                        <p className="font-medium">{username}</p>
-                                        <p className="text-xs text-muted-foreground">{email}</p>
-                                    </div>
+                                    <p>{username}</p>
+                                    <p className="text-xs font-normal text-muted-foreground">
+                                        {email}
+                                    </p>
                                 </DropdownMenuLabel>
 
                                 <DropdownMenuSeparator />
@@ -377,19 +411,9 @@ export default function DashboardClient({
                                     <LogOut className="mr-2 h-4 w-4" />
                                     Log out
                                 </DropdownMenuItem>
+
                             </DropdownMenuContent>
                         </DropdownMenu>
-
-                        <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-semibold">
-                                {username}
-                            </p>
-                            <p className="text-xs text-slate-500">
-                                Personal Workspace
-                            </p>
-                        </div>
-
-                        <MoreHorizontal size={20} className="text-slate-400" />
 
                     </div>
 
@@ -433,6 +457,8 @@ export default function DashboardClient({
 
                             <Input
                                 placeholder="Search documents..."
+                                value={searchQuery}
+                                onChange={(event) => setSearchQuery(event.target.value)}
                                 className="w-64 border-slate-200 bg-slate-50 pl-10"
                             />
                         </div>
@@ -446,11 +472,46 @@ export default function DashboardClient({
                             <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-indigo-600" />
                         </Button>
 
-                        <Avatar className="h-9 w-9">
-                            <AvatarFallback className="bg-indigo-100 font-semibold text-indigo-700">
-                                AA
-                            </AvatarFallback>
-                        </Avatar>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger className="rounded-full">
+                                <Avatar className="h-9 w-9">
+                                    <AvatarFallback className="bg-indigo-100 font-semibold text-indigo-700">
+                                        {initials}
+                                    </AvatarFallback>
+                                </Avatar>
+                            </DropdownMenuTrigger>
+
+                            <DropdownMenuContent align="end" className="w-60">
+                                <DropdownMenuLabel>
+                                    <p>{username}</p>
+                                    <p className="text-xs font-normal text-muted-foreground">
+                                        {email}
+                                    </p>
+                                </DropdownMenuLabel>
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem onSelect={() => router.push("/profile")}>
+                                    <UserRound className="mr-2 h-4 w-4" />
+                                    View Profile
+                                </DropdownMenuItem>
+
+                                <DropdownMenuItem onSelect={() => router.push("/settings")}>
+                                    <Settings className="mr-2 h-4 w-4" />
+                                    Settings
+                                </DropdownMenuItem>
+
+                                <DropdownMenuSeparator />
+
+                                <DropdownMenuItem
+                                    onSelect={handleLogout}
+                                    className="text-red-600 focus:text-red-600"
+                                >
+                                    <LogOut className="mr-2 h-4 w-4" />
+                                    Log out
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
 
                     </div>
 
@@ -674,37 +735,41 @@ export default function DashboardClient({
                                                     PDF
                                                 </Badge>
 
-                                                <Button
-                                                    variant={"ghost"}
-                                                    size={"icon"}
-                                                    className={"text-slate-400"}
-                                                >
-                                                    <DropdownMenu>
-                                                        <DropdownMenuTrigger >
-                                                            <Button variant="ghost" size="icon">
-                                                                <MoreHorizontal className="h-4 w-4" />
-                                                            </Button>
-                                                        </DropdownMenuTrigger>
+                                                <DropdownMenu>
+                                                    <DropdownMenuTrigger className="flex h-9 w-9 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100">
+                                                        <MoreHorizontal className="h-4 w-4" />
+                                                    </DropdownMenuTrigger>
 
-                                                        <DropdownMenuContent align="end">
-                                                            <DropdownMenuItem >
-                                                                <Link href={`/documents/${document.id}`}>
-                                                                    <ExternalLink className="mr-2 h-4 w-4" />
-                                                                    Open Document
-                                                                </Link>
-                                                            </DropdownMenuItem>
+                                                    <DropdownMenuContent align="end">
 
-                                                            <DropdownMenuItem
-                                                                onSelect={() => {
-                                                                    navigator.clipboard.writeText(document.name);
-                                                                }}
-                                                            >
-                                                                <Copy className="mr-2 h-4 w-4" />
-                                                                Copy Filename
-                                                            </DropdownMenuItem>
-                                                        </DropdownMenuContent>
-                                                    </DropdownMenu>
-                                                </Button>
+                                                        <DropdownMenuItem >
+                                                            <Link href={`/documents/${document.id}`}>
+                                                                <ExternalLink className="mr-2 h-4 w-4" />
+                                                                Open Document
+                                                            </Link>
+                                                        </DropdownMenuItem>
+
+                                                        <DropdownMenuItem
+                                                            onSelect={() => {
+                                                                navigator.clipboard.writeText(document.name);
+                                                            }}
+                                                        >
+                                                            <Copy className="mr-2 h-4 w-4" />
+                                                            Copy Filename
+                                                        </DropdownMenuItem>
+
+                                                        <DropdownMenuSeparator />
+
+                                                        <DropdownMenuItem
+                                                            onSelect={() => handleDelete(document.id)}
+                                                            className="text-red-600 focus:text-red-600"
+                                                        >
+                                                            <Trash2 className="mr-2 h-4 w-4" />
+                                                            Move to Recycle Bin
+                                                        </DropdownMenuItem>
+
+                                                    </DropdownMenuContent>
+                                                </DropdownMenu>
                                             </div>
 
                                         </div>
