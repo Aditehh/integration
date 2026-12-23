@@ -339,8 +339,13 @@ export default function DashboardClient({
                             variant="ghost"
                             className="w-full justify-start gap-3 text-slate-600"
                         >
-                            <Settings size={18} />
-                            Settings
+                            <Link
+                                href="/settings"
+                                className="flex cursor-pointer items-center rounded-sm px-2 py-2 text-sm outline-none transition-colors hover:bg-slate-100"
+                            >
+                                <Settings className="mr-2 h-4 w-4" />
+                                Settings
+                            </Link>
                         </Button>
 
                     </nav>
@@ -421,13 +426,17 @@ export default function DashboardClient({
 
                                 <DropdownMenuSeparator />
 
+
+
                                 <DropdownMenuItem
                                     onSelect={handleLogout}
-                                    className="text-red-600 focus:text-red-600"
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-red-600 outline-none transition-colors focus:bg-red-50 focus:text-red-700"
                                 >
-                                    <LogOut className="mr-2 h-4 w-4" />
-                                    Log out
+                                    <LogOut className="h-4 w-4" />
+                                    <span>Logout</span>
                                 </DropdownMenuItem>
+
+
 
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -533,13 +542,15 @@ export default function DashboardClient({
 
                                 <DropdownMenuSeparator />
 
+
                                 <DropdownMenuItem
                                     onSelect={handleLogout}
-                                    className="text-red-600 focus:text-red-600"
+                                    className="flex cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-red-600 outline-none transition-colors focus:bg-red-50 focus:text-red-700"
                                 >
-                                    <LogOut className="mr-2 h-4 w-4" />
-                                    Log out
+                                    <LogOut className="h-4 w-4" />
+                                    <span>Logout</span>
                                 </DropdownMenuItem>
+
                             </DropdownMenuContent>
                         </DropdownMenu>
 
