@@ -1,7 +1,7 @@
 import { db } from "@/prisma/db";
-import "pdf-parse/worker";
-import { PDFParse } from "pdf-parse";
-import { createClient } from "@/lib/supabase/server";
+// import "pdf-parse/worker";
+// import { PDFParse } from "pdf-parse";
+// import { createClient } from "@/lib/supabase/server";
 
 
 // export async function GET(request: Request) {
@@ -95,5 +95,11 @@ import { createClient } from "@/lib/supabase/server";
 // }
 
 export async function GET() {
-    return Response.json({ message: "Documents API is working" });
+    console.log("DOCUMENTS GET HANDLER REACHED");
+    console.log("Prisma loaded:", !!db);
+
+    return Response.json({
+        status: "success",
+        route: "documents"
+    });
 }
