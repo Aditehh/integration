@@ -1,7 +1,7 @@
 import { db } from "@/prisma/db";
-// import "pdf-parse/worker";
-// import { PDFParse } from "pdf-parse";
-// import { createClient } from "@/lib/supabase/server";
+import "pdf-parse/worker";
+import { PDFParse } from "pdf-parse";
+import { createClient } from "@/lib/supabase/server";
 
 
 // export async function GET(request: Request) {
@@ -94,12 +94,43 @@ import { db } from "@/prisma/db";
 //     }
 // }
 
+
+// TALA BHAKO IS TEMPORARY TO TEST THE CLOUDFLARE OPENNEXT ADAPTATION
+// export async function GET() {
+//     console.log("DOCUMENTS GET HANDLER REACHED");
+//     console.log("Prisma loaded:", !!db);
+
+//     return Response.json({
+//         status: "success",
+//         route: "documents"
+//     });
+// }
+
 export async function GET() {
     console.log("DOCUMENTS GET HANDLER REACHED");
-    console.log("Prisma loaded:", !!db);
 
-    return Response.json({
-        status: "success",
-        route: "documents"
-    });
+    const supabase = await createClient();
+    const { data: { user }, error } = await supabase.auth.getUser();
+
+    if (error || !user) {
+        return Response.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    try {
+        const documents = await db.orm.public.Document
+            .where({ userId: user.id })
+            .orderBy((document) => document.createdAt.asc())
+            .all();
+
+        console.log("Documents fetched:", documents.length);
+
+        return Response.json(documents);
+    } catch (error) {
+        console.error("DATABASE QUERY FAILED:", error);
+
+        return Response.json({
+            error: "Database query failed",
+            details: error instanceof Error ? error.message : String(error)
+        }, { status: 500 });
+    }
 }
