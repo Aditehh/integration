@@ -279,13 +279,10 @@ export default function LoginPage() {
 
                                 <button
                                     type="button"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                    aria-label={
-                                        showPassword
-                                            ? "Hide password"
-                                            : "Show password"
-                                    }
-                                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors"
+                                    onClick={() => setShowPassword((prev) => !prev)}
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}
+                                    className="absolute z-20 right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 cursor-pointer"
                                 >
                                     {showPassword ? (
                                         <EyeOff size={18} />
