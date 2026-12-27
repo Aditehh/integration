@@ -714,6 +714,3 @@ GitHub: [@Aditehh](https://github.com/Aditehh)
 - [Tailwind CSS](https://tailwindcss.com/) — Styling.
 - [shadcn/ui](https://ui.shadcn.com/) — UI components.
 
----
-
-\<p align="center">   Built with curiosity, code, and AI.   \<br />   \<strong>DocuMind — Your documents. Your intelligence.\</strong> \</p>
